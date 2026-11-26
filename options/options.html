@@ -1,142 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta name="color-scheme" content="light dark">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Read Later Options</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Read Later settings</title>
+    <link rel="icon" href="../icons/read-later.svg" type="image/svg+xml">
     <link href="options.css" rel="stylesheet">
     <script src="options.js" type="module"></script>
 </head>
 <body>
 <div class="settings-app">
     <aside class="sidebar">
-        <a class="brand" href="#general" aria-label="Read Later options">
-            <img src="../icons/logo-orange48x48.png" alt="">
+        <a class="brand" href="#general">
+            <img src="../icons/read-later.svg" alt="">
             <span>
                 <strong>Read Later</strong>
-                <small>Options</small>
+                <small data-i18n="common_settings">Settings</small>
             </span>
         </a>
 
-        <nav class="sidebar-nav" aria-label="Options sections">
-            <a class="sidebar-link active" href="#general" aria-current="page">
-                <span>General</span>
-            </a>
-            <a class="sidebar-link" href="#archive">
-                <span>Archive</span>
-            </a>
-            <a class="sidebar-link" href="#storage">
-                <span>Storage</span>
-            </a>
-            <a class="sidebar-link" href="#import">
-                <span>Import</span>
-            </a>
-            <a class="sidebar-link" href="#export">
-                <span>Export</span>
-            </a>
+        <nav class="sidebar-nav" id="sidebarNav">
+            <a class="sidebar-link" href="#general"><span data-i18n="options_section_general">General</span></a>
+            <a class="sidebar-link" href="#sites"><span data-i18n="options_section_sites">Sites</span></a>
+            <a class="sidebar-link" href="#storage"><span data-i18n="options_section_storage">Storage</span></a>
+            <a class="sidebar-link" href="#data"><span data-i18n="options_section_data">Data</span></a>
+            <a class="sidebar-link" href="#help"><span data-i18n="common_help">Help</span></a>
+            <a class="sidebar-link" href="#about"><span data-i18n="options_section_about">About</span></a>
         </nav>
     </aside>
 
-    <main class="content">
-        <header class="content-header">
-            <h1 class="visually-hidden">Options</h1>
-            <span id="optionsStatus" class="status-text" role="status" aria-live="polite"></span>
-        </header>
+    <main class="content" id="content">
+        <h1 class="page-title" data-i18n="options_title">Read Later settings</h1>
+
+        <p id="saveStatus" class="save-status" role="status" aria-live="polite"></p>
 
         <section id="general" class="settings-section" aria-labelledby="general-title">
             <header class="section-heading">
                 <div>
-                    <h2 id="general-title">General</h2>
+                    <h2 id="general-title" data-i18n="options_section_general">General</h2>
                 </div>
             </header>
 
             <div class="option-list">
-                <label class="option-row" for="itemNewTab">
-                    <input class="option-control" id="itemNewTab" name="itemNewTab" type="checkbox" role="switch">
-                    <span>
-                        <strong>Open reading list items in a new tab</strong>
-                        <small id="itemNewTabHint">Hold <kbd>Alt</kbd> to open in <span>a new tab</span>.</small>
+                <div class="select-row top-level">
+                    <span class="row-label" id="theme-label">
+                        <strong data-i18n="options_theme">Theme</strong>
                     </span>
-                </label>
-
-                <label class="option-row" for="keepSavedTab">
-                    <input class="option-control" id="keepSavedTab" name="keepSavedTab" type="checkbox" role="switch">
-                    <span>
-                        <strong>Keep the tab open after saving</strong>
-                        <small>The Read Later icon shows “done” instead of closing the tab.</small>
-                    </span>
-                </label>
+                    <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+                        <label><input type="radio" name="theme" value="system" data-setting="theme"><span data-label="System" data-i18n="options_theme_system">System</span></label>
+                        <label><input type="radio" name="theme" value="light" data-setting="theme"><span data-label="Light" data-i18n="options_theme_light">Light</span></label>
+                        <label><input type="radio" name="theme" value="dark" data-setting="theme"><span data-label="Dark" data-i18n="options_theme_dark">Dark</span></label>
+                    </div>
+                </div>
 
                 <div class="select-row top-level">
-                    <label for="itemHoverMode">
-                        <strong>When hovering a reading-list item</strong>
-                        <small id="itemHoverModeHint"></small>
+                    <label for="lang" class="row-label">
+                        <strong data-i18n="options_language">Language</strong>
                     </label>
-                    <select class="option-control" id="itemHoverMode" name="itemHoverMode">
-                        <option value="mixed">Automatic by title length</option>
-                        <option value="details">Show title and URL</option>
-                        <option value="title">Scroll title in place</option>
-                        <option value="never">No hover effect</option>
+                    <select id="lang" data-setting="lang">
+                        <option value="auto" data-i18n="options_language_auto">Browser language</option>
+                        <option value="en" data-i18n="options_language_en">English</option>
+                        <option value="ru" data-i18n="options_language_ru">Russian</option>
                     </select>
                 </div>
 
                 <div class="select-row top-level">
-                    <span class="row-label" id="selectedItemIconModeLabel">
-                        <strong>Show delete icon for selected item</strong>
-                        <small>The selected item's icon turns into a delete button.</small>
+                    <span class="row-label" id="density-label">
+                        <strong data-i18n="options_density">Density</strong>
                     </span>
-                    <div class="segmented" role="radiogroup" aria-labelledby="selectedItemIconModeLabel">
-                        <label data-tooltip="With mouse and keyboard"><input class="option-control" type="radio" name="selectedItemIconMode" value="always"><span data-label="Always">Always</span></label>
-                        <label data-tooltip="Only when selected with the mouse"><input class="option-control" type="radio" name="selectedItemIconMode" value="mixed"><span data-label="Mouse">Mouse</span></label>
-                        <label><input class="option-control" type="radio" name="selectedItemIconMode" value="never"><span data-label="Never">Never</span></label>
+                    <div class="segmented" role="radiogroup" aria-labelledby="density-label">
+                        <label><input type="radio" name="density" value="comfortable" data-setting="density"><span data-label="Comfortable" data-i18n="options_density_comfortable">Comfortable</span></label>
+                        <label><input type="radio" name="density" value="compact" data-setting="density"><span data-label="Compact" data-i18n="options_density_compact">Compact</span></label>
                     </div>
                 </div>
 
                 <div class="select-row top-level">
-                    <span class="row-label" id="countFormatLabel">
-                        <strong>Reading list count</strong>
-                        <small>Shown at the bottom of the popup.</small>
-                    </span>
-                    <div class="segmented" role="radiogroup" aria-labelledby="countFormatLabel">
-                        <label><input class="option-control" type="radio" name="countFormat" value="slash"><span data-label="1 / 12">1 / 12</span></label>
-                        <label><input class="option-control" type="radio" name="countFormat" value="colon"><span data-label="1:12">1:12</span></label>
-                        <label><input class="option-control" type="radio" name="countFormat" value="total"><span data-label="12">12</span></label>
-                    </div>
+                    <label for="openMode" class="row-label">
+                        <strong data-i18n="options_open_mode">Open records</strong>
+                    </label>
+                    <select id="openMode" data-setting="openMode">
+                        <option value="current" data-i18n="options_open_mode_current">In the current tab</option>
+                        <option value="new-active" data-i18n="options_open_mode_new_active">In a new active tab</option>
+                        <option value="background" data-i18n="options_open_mode_background">In a new background tab</option>
+                    </select>
                 </div>
-            </div>
-        </section>
 
-        <section id="archive" class="settings-section" aria-labelledby="archive-title">
-            <header class="section-heading">
-                <div>
-                    <h2 id="archive-title">Archive</h2>
-                    <p>Archived items are stored on this computer.</p>
-                </div>
-            </header>
-
-            <div class="option-list">
-                <label class="option-row" for="archiveMode">
-                    <input class="option-control" id="archiveMode" name="archiveMode" type="checkbox" role="switch">
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="vimEnabled" aria-describedby="vim-hint">
                     <span>
-                        <strong>Keep a reading list archive</strong>
-                        <small>Saved items remain available in Archive.</small>
+                        <strong data-i18n="options_vim">Vim keys</strong>
+                        <small id="vim-hint" data-i18n="options_vim_hint">j/k, gg, dd, yy and other sequences in the popup and archive</small>
+                    </span>
+                </label>
+
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="physicalKeys" data-depends-on="vimEnabled" aria-describedby="physical-keys-hint">
+                    <span>
+                        <strong data-i18n="options_physical_keys">Physical keys</strong>
+                        <small id="physical-keys-hint" data-i18n="options_physical_keys_hint">Use the key position instead of the layout character</small>
+                    </span>
+                </label>
+
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="trackReading" aria-describedby="track-reading-hint">
+                    <span>
+                        <strong data-i18n="options_track_reading">Track reading</strong>
+                        <small id="track-reading-hint" data-i18n="options_track_reading_hint">Keep the position in the text for allowed sites</small>
+                    </span>
+                </label>
+
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="trackVideo" aria-describedby="track-video-hint">
+                    <span>
+                        <strong data-i18n="options_track_video">Track video</strong>
+                        <small id="track-video-hint" data-i18n="options_track_video_hint">Keep the playback position for allowed sites</small>
+                    </span>
+                </label>
+
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="autoArchive" aria-describedby="auto-archive-hint">
+                    <span>
+                        <strong data-i18n="options_auto_archive">Auto archive</strong>
+                        <small id="auto-archive-hint" data-i18n="options_auto_archive_hint">Archive finished records when progress reaches the threshold</small>
                     </span>
                 </label>
 
                 <div class="select-row">
-                    <label for="archiveRetentionDays">
-                        <strong>Delete archived items older than</strong>
-                        <small>Maximum 10,000 items.</small>
+                    <label for="autoArchiveThreshold" class="row-label">
+                        <strong data-i18n="options_auto_archive_threshold">Auto archive threshold, %</strong>
                     </label>
-                    <select class="option-control" id="archiveRetentionDays" name="archiveRetentionDays">
-                        <option value="0">Never</option>
-                        <option value="7">1 week</option>
-                        <option value="30">1 month</option>
-                        <option value="90">3 months</option>
-                        <option value="180">6 months</option>
-                        <option value="365">1 year</option>
+                    <select id="autoArchiveThreshold" data-setting="autoArchiveThreshold" data-depends-on="autoArchive">
+                        <option value="50">50</option>
+                        <option value="75">75</option>
+                        <option value="90">90</option>
+                        <option value="95">95</option>
+                        <option value="100">100</option>
                     </select>
+                </div>
+
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="saveAndClose" aria-describedby="save-and-close-hint">
+                    <span>
+                        <strong data-i18n="options_save_and_close">Save and close the tab</strong>
+                        <small id="save-and-close-hint" data-i18n="options_save_and_close_hint">The tab closes only after a successful save</small>
+                    </span>
+                </label>
+
+                <div class="select-row">
+                    <label for="trashDays" class="row-label">
+                        <strong data-i18n="options_trash_days">Keep the trash for, days</strong>
+                    </label>
+                    <select id="trashDays" data-setting="trashDays">
+                        <option value="7">7</option>
+                        <option value="30">30</option>
+                        <option value="90">90</option>
+                        <option value="180">180</option>
+                        <option value="365">365</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section id="sites" class="settings-section" aria-labelledby="sites-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="sites-title" data-i18n="options_section_sites">Sites</h2>
+                    <p data-i18n="options_sites_hint">Progress is collected only on domains you allow.</p>
+                </div>
+            </header>
+
+            <div class="option-list">
+                <div class="card-body">
+                    <form id="siteForm" class="field-row" novalidate>
+                        <label class="field-label" for="siteHost" data-i18n="options_sites_add">Add a domain</label>
+                        <input id="siteHost" class="text-input" type="text" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="off">
+                        <button id="siteAdd" type="submit" class="secondary-button" data-i18n="options_sites_add">Add a domain</button>
+                    </form>
+                    <p id="sitesStatus" class="status-text" role="status" aria-live="polite"></p>
+                    <p id="sitesEmpty" class="status-text" data-i18n="options_sites_empty">No allowed sites yet</p>
+                    <ul id="siteList" class="plain-list"></ul>
                 </div>
             </div>
         </section>
@@ -144,70 +187,145 @@
         <section id="storage" class="settings-section" aria-labelledby="storage-title">
             <header class="section-heading">
                 <div>
-                    <h2 id="storage-title">Storage</h2>
-                    <p>Items sync with Chrome. When Chrome Sync is full, they stay on this computer and sync once space frees up.</p>
+                    <h2 id="storage-title" data-i18n="options_section_storage">Storage</h2>
                 </div>
             </header>
 
-            <div class="card card-body">
-                <p id="storageStatus" class="status-text" role="status" aria-live="polite"></p>
+            <div class="option-list">
+                <label class="option-row">
+                    <input type="checkbox" role="switch" data-setting="syncEnabled" aria-describedby="sync-hint">
+                    <span>
+                        <strong data-i18n="options_sync_enabled">Chrome Sync</strong>
+                        <small id="sync-hint" data-i18n="options_sync_disabled_hint">Without sync everything works locally</small>
+                    </span>
+                </label>
+
+                <div class="card-body storage-summary">
+                    <p class="storage-line">
+                        <strong data-i18n="options_sync_status">Sync status</strong>
+                        <span id="syncBadge" class="status-badge" data-state="local">—</span>
+                    </p>
+                    <p id="storageUsed" class="storage-line"></p>
+                    <p id="syncPending" class="status-text"></p>
+                    <p id="syncLast" class="status-text"></p>
+                    <p class="muted-text" data-i18n="sync_note">“In Chrome Sync storage” means Chrome accepted the record; delivery to another device is not confirmed.</p>
+                </div>
+            </div>
+
+            <div class="subsection-heading">
+                <h3 data-i18n="options_storage_local_only">Records kept locally only</h3>
+                <p id="localOnlyEmpty" class="status-text" data-i18n="options_storage_local_only_empty">There are no such records</p>
+                <ul id="localOnlyList" class="plain-list"></ul>
             </div>
         </section>
 
-        <section id="import" class="settings-section" aria-labelledby="import-title">
+        <section id="data" class="settings-section" aria-labelledby="data-title">
             <header class="section-heading">
                 <div>
-                    <h2 id="import-title">Import</h2>
-                    <p>Paste or drop a JSON or JSONL export. Items with the same URL are updated.</p>
+                    <h2 id="data-title" data-i18n="options_section_data">Data</h2>
                 </div>
             </header>
 
-            <div class="card card-body">
-                <div id="importDrop" class="drop-zone">
-                    <textarea id="jsonInput" spellcheck="false" aria-label="Reading list to import"
-                        placeholder="Paste JSON or JSONL here, or drop a file."></textarea>
+            <div class="option-list">
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="options_data_import">Import JSON</strong>
+                        <small id="import-hint" data-i18n="options_data_import_hint">A file up to 25 MiB; a preview is shown before writing</small>
+                    </span>
+                    <button type="button" class="secondary-button" data-i18n="options_data_import" aria-describedby="import-hint" disabled>Import JSON</button>
                 </div>
 
-                <div class="action-row">
-                    <label for="fileInput" class="button secondary-button">
-                        Choose file…
-                        <input type="file" id="fileInput" accept=".json,.jsonl,.ndjson,.txt">
-                    </label>
-                    <span id="fileName" class="muted-text file-name"></span>
-                    <button id="importButton" type="button" disabled>Import</button>
-                </div>
-
-                <div id="importResult" class="import-result" hidden>
-                    <p id="importStatus" role="status" aria-live="polite"></p>
-                    <details id="importSkipped" hidden>
-                        <summary></summary>
-                        <ul></ul>
-                    </details>
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="options_data_export">Export</strong>
+                        <small id="export-hint" data-i18n="options_data_export_warning">HTML and CSV do not keep reading or video progress.</small>
+                    </span>
+                    <button type="button" class="secondary-button" data-i18n="options_data_export_json" aria-describedby="export-hint" disabled>Download JSON</button>
                 </div>
             </div>
         </section>
 
-        <section id="export" class="settings-section" aria-labelledby="export-title">
-            <header class="section-heading export-heading">
-                <div class="section-title-group">
-                    <div>
-                        <h2 id="export-title">Export</h2>
-                        <p>Export the active reading list as JSON or JSONL.</p>
-                        <p id="exportSummary" class="section-summary">Loading reading list…</p>
-                    </div>
-                </div>
-                <div class="export-actions">
-<div class="segmented" role="radiogroup" aria-label="Export format">
-                        <label><input type="radio" name="exportFormat" value="json" checked><span data-label="JSON">JSON</span></label>
-                        <label><input type="radio" name="exportFormat" value="jsonl"><span data-label="JSONL">JSONL</span></label>
-                    </div>
-                    <button id="copy" class="secondary-button" type="button">Copy</button>
-                    <button id="download" type="button">Download JSON</button>
+        <section id="help" class="settings-section" aria-labelledby="help-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="help-title" data-i18n="help_title">Keys and help</h2>
                 </div>
             </header>
 
-            <div class="card card-body">
-                <pre id="json-output" tabindex="0" aria-label="Export preview"></pre>
+            <div class="card card-body help-card">
+                <div class="help-group">
+                    <h3 data-i18n="help_section_navigation">Navigation</h3>
+                    <dl class="help-list">
+                        <div><dt><kbd>j</kbd></dt><dd data-i18n="help_key_j">Next record</dd></div>
+                        <div><dt><kbd>k</kbd></dt><dd data-i18n="help_key_k">Previous record</dd></div>
+                        <div><dt><kbd>gg</kbd></dt><dd data-i18n="help_key_gg">To the top of the list</dd></div>
+                        <div><dt><kbd>G</kbd></dt><dd data-i18n="help_key_G">To the end of the list</dd></div>
+                        <div><dt><kbd>Home</kbd> / <kbd>End</kbd></dt><dd data-i18n="help_key_home_end">Start and end of the list</dd></div>
+                    </dl>
+                </div>
+
+                <div class="help-group">
+                    <h3 data-i18n="help_section_actions">Actions</h3>
+                    <dl class="help-list">
+                        <div><dt><kbd>Enter</kbd></dt><dd data-i18n="help_key_enter">Open the record</dd></div>
+                        <div><dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd data-i18n="help_key_ctrl_enter">Open in a new tab</dd></div>
+                        <div><dt><kbd>Alt</kbd>+<kbd>Enter</kbd></dt><dd data-i18n="help_key_alt_enter">Open in a background tab</dd></div>
+                        <div><dt><kbd>a</kbd></dt><dd data-i18n="help_key_a">Archive</dd></div>
+                        <div><dt><kbd>dd</kbd></dt><dd data-i18n="help_key_dd">Move to trash</dd></div>
+                        <div><dt><kbd>u</kbd></dt><dd data-i18n="help_key_u">Undo the deletion</dd></div>
+                        <div><dt><kbd>yy</kbd></dt><dd data-i18n="help_key_yy">Copy the link</dd></div>
+                        <div><dt><kbd>p</kbd></dt><dd data-i18n="help_key_p">Pin or unpin</dd></div>
+                    </dl>
+                </div>
+
+                <div class="help-group">
+                    <h3 data-i18n="help_section_sections">Sections</h3>
+                    <dl class="help-list">
+                        <div><dt><kbd>/</kbd></dt><dd data-i18n="help_key_slash">Search</dd></div>
+                        <div><dt><kbd>A</kbd></dt><dd data-i18n="help_key_capital_a">Open the archive</dd></div>
+                        <div><dt><kbd>,</kbd></dt><dd data-i18n="help_key_comma">Open settings</dd></div>
+                        <div><dt><kbd>?</kbd></dt><dd data-i18n="help_key_question">This help</dd></div>
+                        <div><dt><kbd>Esc</kbd></dt><dd data-i18n="help_key_escape">Close a menu, clear the search</dd></div>
+                    </dl>
+                </div>
+
+                <div class="help-group">
+                    <h3 data-i18n="help_section_misc">Misc</h3>
+                    <p class="muted-text" data-i18n="help_vim_off">Vim keys are off; arrows, Enter and Tab still work.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="settings-section" aria-labelledby="about-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="about-title" data-i18n="options_section_about">About</h2>
+                </div>
+            </header>
+
+            <div class="option-list">
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="common_version">Version</strong>
+                        <small id="appVersion">—</small>
+                    </span>
+                </div>
+
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="common_license">License</strong>
+                        <small id="licenseText" data-i18n="options_about_license_text">AGPL-3.0, original author Will B Chang</small>
+                    </span>
+                </div>
+
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="options_about_source">Source project</strong>
+                        <small>
+                            <a class="about-link" href="https://github.com/willbchang/chrome-read-later" target="_blank" rel="noopener noreferrer">github.com/willbchang/chrome-read-later</a>
+                        </small>
+                    </span>
+                </div>
             </div>
         </section>
     </main>

@@ -1,503 +1,466 @@
-import * as storage from '../modules/chrome/storage.mjs'
-import { getSiteFaviconUrl } from '../modules/favicon.mjs'
-import { setupTooltips } from '../modules/tooltip.mjs'
+// @ts-check
+
+/**
+ * The settings page. It owns only the markup and the wiring: every stored
+ * value comes from `settings:get`, every write goes through `settings:set` to
+ * the service worker, and site access is asked for from the page itself
+ * because Chrome needs a user gesture for it.
+ *
+ * Theme, language and density are applied before the write is confirmed; if
+ * the write fails the control is put back to the confirmed value and the
+ * reason is announced.
+ */
+
+import { applyDensity, applyTheme, watchTheme } from '../modules/ui/theme.js'
+import { applyI18n, initI18n, t } from '../modules/ui/i18n.js'
+import { el } from '../modules/ui/dom.js'
+import { DEFAULTS, onSettingsChanged } from '../modules/storage/settings.js'
 import {
-    parseReadingList,
-    parseReadingListUrl,
-    serializeReadingList,
-} from './readingListFormat.mjs'
+    controlState,
+    errorKeyFor,
+    formatBytes,
+    formatLastSync,
+    hostsFromOrigins,
+    normalizeHost,
+    originPatternsFor,
+    syncStatusKey,
+    validateSetting,
+} from './optionsModel.js'
 
-let currentOptions
-let exportItems = []
-let copyResetTimer
-let optionsSaveQueue = Promise.resolve()
-let optionsChangeId = 0
+/** @typedef {ReturnType<typeof controlState>} PageSettings */
+/** @typedef {{ok: true, data?: any}|{ok: false, code: string, message?: string}} Reply */
 
-const $ = selector => document.querySelector(selector)
-const $$ = selector => [...document.querySelectorAll(selector)]
+/** @type {PageSettings|null} */
+let settings = null
+/** @type {PageSettings|null} */
+let confirmed = null
+/** @type {(() => void)|null} */
+let stopThemeWatch = null
+/** @type {number} */
+let saveSequence = 0
+/** @type {number} */
+let writesInFlight = 0
+/** @type {number|undefined} */
+let statusTimer
 
-function bindSidebarNavigation () {
-    const links = [...document.querySelectorAll('.sidebar-link')]
-    const sections = [...document.querySelectorAll('.settings-section')]
-    const setActiveLink = sectionId => {
-        links.forEach(link => {
-            const isActive = link.hash === `#${sectionId}`
-            link.classList.toggle('active', isActive)
-            if (isActive) {
-                link.setAttribute('aria-current', 'page')
-            } else {
-                link.removeAttribute('aria-current')
-            }
-        })
-    }
+/** @type {string[]} */
+let siteHosts = []
+/** @type {any} */
+let syncData = null
+/** @type {{items: any[], total: number}} */
+let localOnlyData = { items: [], total: 0 }
 
-    const initialSection = location.hash.slice(1) || sections[0]?.id
-    if (initialSection) setActiveLink(initialSection)
-
-    links.forEach(link => link.addEventListener('click', () => {
-        setActiveLink(link.hash.slice(1))
-    }))
-
-    const observer = new IntersectionObserver(entries => {
-        const visibleSection = entries
-            .filter(entry => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
-        if (visibleSection) setActiveLink(visibleSection.target.id)
-    }, {
-        rootMargin: '-10% 0px -70% 0px',
-        threshold:  0,
-    })
-
-    sections.forEach(section => observer.observe(section))
+/**
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+function byId (id) {
+    const node = document.getElementById(id)
+    if (!node) throw new Error(`Missing element #${id}`)
+    return node
 }
 
-function bindOptionControls () {
-    for (const control of $$('.option-control')) {
-        control.addEventListener('change', updateOptionHints)
-        control.addEventListener('change', saveOptions)
-    }
-}
+const saveStatus = /** @type {HTMLElement} */ (byId('saveStatus'))
+const sidebarNav = byId('sidebarNav')
+const siteForm = /** @type {HTMLFormElement} */ (byId('siteForm'))
+const siteInput = /** @type {HTMLInputElement} */ (byId('siteHost'))
+const siteList = byId('siteList')
+const sitesStatus = byId('sitesStatus')
+const sitesEmpty = byId('sitesEmpty')
+const syncBadge = byId('syncBadge')
+const storageUsed = byId('storageUsed')
+const syncPending = byId('syncPending')
+const syncLast = byId('syncLast')
+const localOnlyList = byId('localOnlyList')
+const localOnlyEmpty = byId('localOnlyEmpty')
+const versionText = byId('appVersion')
+const licenseText = byId('licenseText')
 
-async function loadOptions () {
+/**
+ * One request to the worker. A dead worker or a lost port answers as a
+ * failure, so the page never waits forever.
+ * @param {string} type
+ * @param {object} [payload]
+ * @returns {Promise<Reply>}
+ */
+async function rpc (type, payload) {
     try {
-        currentOptions = await storage.getOptions()
-        applyOptions(currentOptions)
-        await updateStorageStatus()
+        const answer = await chrome.runtime.sendMessage({ type, payload })
+        if (answer && typeof answer === 'object') return /** @type {Reply} */ (answer)
     } catch (error) {
-        console.error('Read Later: unable to load options.', error)
-        setStatus($('#optionsStatus'), 'Could not load options.', 'error')
+        return { ok: false, code: 'internal', message: /** @type {any} */ (error)?.message || '' }
+    }
+    return { ok: false, code: 'internal', message: '' }
+}
+
+/**
+ * Show a short explanation in the live region and hide it later.
+ * @param {string} text
+ */
+function showStatus (text) {
+    saveStatus.textContent = text
+    saveStatus.classList.add('is-visible')
+    clearTimeout(statusTimer)
+    statusTimer = setTimeout(() => {
+        saveStatus.textContent = ''
+        saveStatus.classList.remove('is-visible')
+    }, 8000)
+}
+
+/**
+ * @param {string} field
+ * @param {unknown} value
+ */
+async function saveSetting (field, value) {
+    const checked = validateSetting(field, value)
+    if (!checked.ok) {
+        showStatus(t('error_generic'))
+        renderControls()
+        return
+    }
+
+    const token = ++saveSequence
+    writesInFlight += 1
+
+    const optimistic = controlState({ ...(settings ?? {}), [field]: checked.value })
+    await applySettings(optimistic)
+
+    const answer = await rpc('settings:set', { patch: { [field]: checked.value } })
+    writesInFlight -= 1
+
+    // A newer change owns the controls now; its answer will settle them.
+    if (token !== saveSequence) return
+
+    if (answer.ok && answer.data?.settings) {
+        confirmed = controlState(answer.data.settings)
+        await applySettings(confirmed)
+        return
+    }
+
+    showStatus(t(errorKeyFor(answer.ok === false ? answer.code : 'internal')))
+    if (confirmed) await applySettings(confirmed)
+    else renderControls()
+}
+
+/**
+ * Apply a settings object to the document and the controls.
+ * @param {PageSettings} next
+ * @param {{forceLanguage?: boolean}} [options]
+ */
+async function applySettings (next, { forceLanguage = false } = {}) {
+    const previousLang = settings?.lang
+    settings = next
+
+    applyTheme(settings.theme)
+    if (stopThemeWatch) stopThemeWatch()
+    stopThemeWatch = watchTheme(settings.theme)
+    applyDensity(settings.density, document.documentElement)
+    renderControls()
+
+    if (forceLanguage || previousLang === undefined || previousLang !== settings.lang) {
+        await applyLanguage(settings.lang)
     }
 }
 
-function saveOptions () {
-    const nextOptions = readOptions()
-    const changeId = ++optionsChangeId
-    enableAvailableOptionControls()
-    setStatus($('#optionsStatus'), '')
-    // Keep controls usable while serializing writes. Older results must not
-    // replace newer edits that are already visible in the form.
-    optionsSaveQueue = optionsSaveQueue.then(() => persistOptions(nextOptions, changeId))
+/**
+ * Load the dictionaries for the chosen language and refresh every text that
+ * `applyI18n` cannot reach.
+ * @param {string} preference
+ */
+async function applyLanguage (preference) {
+    await initI18n({ lang: preference })
+    applyI18n(document)
+    document.title = t('options_title')
+    sidebarNav.setAttribute('aria-label', t('common_settings'))
+
+    renderSites(siteHosts)
+    if (syncData) renderSync(syncData)
+    renderLocalOnly(localOnlyData)
+    await loadAbout()
 }
 
-async function persistOptions (nextOptions, changeId) {
-    const previousOptions = currentOptions
-    try {
-        const result = await storage.setOptions(nextOptions)
-        currentOptions = result.options
-        if (changeId !== optionsChangeId) return
-        applyOptions(currentOptions)
+/** Put every stored value into its control. */
+function renderControls () {
+    if (!settings) return
+    const state = settings
 
-        if (result.syncError) {
-            setStatus(
-                $('#optionsStatus'),
-                'Saved on this computer, but Chrome could not sync these options.',
-                'warning'
-            )
+    for (const node of document.querySelectorAll('[data-setting]')) {
+        const control = /** @type {HTMLInputElement|HTMLSelectElement} */ (node)
+        const field = /** @type {keyof PageSettings} */ (control.dataset.setting)
+        const value = state[field]
+
+        if (control.tagName === 'INPUT' && control.type === 'checkbox') {
+            control.checked = Boolean(value)
+        } else if (control.tagName === 'INPUT' && control.type === 'radio') {
+            control.checked = control.value === String(value)
         } else {
-            setStatus($('#optionsStatus'), '')
+            const text = String(value)
+            // A value from an imported file may not be one of the offered
+            // choices; add it rather than show an empty select.
+            if (control.tagName === 'SELECT') {
+                const select = /** @type {HTMLSelectElement} */ (control)
+                if (![...select.options].some(option => option.value === text)) {
+                    select.append(el('option', { attrs: { value: text }, text }))
+                }
+            }
+            control.value = text
         }
-    } catch (error) {
-        console.error('Read Later: unable to save options.', error)
-        if (changeId !== optionsChangeId) return
-        if (previousOptions) {
-            currentOptions = previousOptions
-            applyOptions(previousOptions)
-        }
-        setStatus($('#optionsStatus'), 'Could not save these options.', 'error')
-    } finally {
-        if (changeId === optionsChangeId) enableAvailableOptionControls()
+    }
+
+    for (const node of document.querySelectorAll('[data-depends-on]')) {
+        const control = /** @type {HTMLInputElement|HTMLSelectElement} */ (node)
+        const dependency = control.dataset.dependsOn || ''
+        const source = /** @type {HTMLInputElement|null} */ (
+            document.querySelector(`[data-setting="${dependency}"]`)
+        )
+        control.disabled = !source?.checked
     }
 }
 
-function readOptions () {
-    return {
-        itemNewTab:           $('#itemNewTab').checked,
-        keepSavedTab:         $('#keepSavedTab').checked,
-        itemHoverMode:        $('#itemHoverMode').value,
-        selectedItemIconMode: getChoice('selectedItemIconMode'),
-        countFormat:          getChoice('countFormat'),
-        archiveMode:          $('#archiveMode').checked,
-        archiveRetentionDays: Number($('#archiveRetentionDays').value),
-        isOptions:            true,
-    }
+/** @param {Event} event */
+function onControlChange (event) {
+    const target = /** @type {HTMLElement} */ (event.target)
+    const field = target?.dataset?.setting
+    if (!field) return
+
+    const control = /** @type {HTMLInputElement|HTMLSelectElement} */ (target)
+    let value
+    if (control.tagName === 'INPUT' && control.type === 'checkbox') value = control.checked
+    else if (field === 'trashDays' || field === 'autoArchiveThreshold') value = Number(control.value)
+    else value = control.value
+
+    void saveSetting(field, value)
 }
 
-const itemHoverModeHints = {
-    mixed:   'Short titles stay still, longer titles scroll, and very long titles show the title and URL.',
-    details: 'Shows the URL after a short pause, with the full title when it is cut off.',
-    title:   'Titles that are cut off scroll so you can read them in place.',
-    never:   'Titles stay still and no details are shown.',
-}
+/**
+ * Domains Chrome has actually granted. The worker answers `permissions:status`;
+ * if it does not, the page asks Chrome directly — the list must not go blank.
+ * @returns {Promise<string[]>}
+ */
+async function grantedHosts () {
+    const answer = await rpc('permissions:status')
+    if (answer.ok && Array.isArray(answer.data?.granted)) return hostsFromOrigins(answer.data.granted)
 
-// Toggle groups are radio buttons sharing a name.
-const getChoice = name => $(`input[name="${name}"]:checked`)?.value
-
-function setChoice (name, value) {
-    for (const input of $$(`input[name="${name}"]`)) {
-        input.checked = input.value === value
-    }
-}
-
-function updateOptionHints () {
-    $('#itemNewTabHint span').textContent = $('#itemNewTab').checked
-        ? 'the current tab'
-        : 'a new tab'
-    $('#itemHoverModeHint').textContent = itemHoverModeHints[$('#itemHoverMode').value] ?? ''
-}
-
-function applyOptions (options) {
-    $('#itemNewTab').checked = Boolean(options?.itemNewTab)
-    $('#keepSavedTab').checked = Boolean(options?.keepSavedTab)
-    $('#itemHoverMode').value = options?.itemHoverMode
-    setChoice('selectedItemIconMode', options?.selectedItemIconMode ?? 'always')
-    setChoice('countFormat', options?.countFormat ?? 'slash')
-    $('#archiveMode').checked = Boolean(options?.archiveMode)
-    $('#archiveRetentionDays').value = String(options?.archiveRetentionDays ?? 0)
-    updateOptionHints()
-}
-
-async function updateStorageStatus () {
-    const storageStatus = $('#storageStatus')
     try {
-        const [pages, localUrls, syncFull] = await Promise.all([
-            storage.sortSavedByLatest(),
-            storage.getLocalOverflowUrls(),
-            storage.isSyncFull(),
-        ])
-        const local = localUrls.length
-        if (local) {
-            setStatus(
-                storageStatus,
-                `${pages.length - local} synced, ${local} on this computer only.`,
-                'warning'
-            )
-        } else if (syncFull) {
-            setStatus(storageStatus, 'Chrome Sync is full.', 'warning')
-        } else if (pages.length) {
-            setStatus(storageStatus, `${pluralize(pages.length, 'item')}, all synced.`)
-        } else {
-            setStatus(storageStatus, 'No saved items.')
+        if (chrome.permissions?.getAll) {
+            const all = await chrome.permissions.getAll()
+            return hostsFromOrigins(all?.origins)
         }
-    } catch (error) {
-        console.warn('Read Later: unable to check Chrome sync storage.', error)
-        setStatus(storageStatus, '')
+    } catch {
+        // Without the API the list is simply empty.
     }
+    return []
 }
 
-function enableAvailableOptionControls () {
-    for (const control of $$('.option-control')) control.disabled = false
-    $('#archiveRetentionDays').disabled = !$('#archiveMode').checked
+async function loadSites () {
+    siteHosts = await grantedHosts()
+    renderSites(siteHosts)
 }
 
-function bindImportControls () {
-    $('#jsonInput').addEventListener('input', () => {
-        updateImportButton()
-        hideImportResult()
-    })
+/**
+ * @param {string[]} hosts
+ */
+function renderSites (hosts) {
+    siteList.replaceChildren()
+    sitesEmpty.hidden = hosts.length > 0
 
-    $('#fileInput').addEventListener('change', event => loadImportFile(event.target.files[0]))
-
-    const drop = $('#importDrop')
-    for (const type of ['dragenter', 'dragover']) {
-        drop.addEventListener(type, event => {
-            if (!event.dataTransfer?.types.includes('Files')) return
-            event.preventDefault()
-            drop.classList.add('is-dragging')
+    for (const host of hosts) {
+        const remove = el('button', {
+            class: 'secondary-button small-button',
+            text: t('options_sites_remove'),
+            type: 'button',
+            attrs: { 'aria-label': `${t('options_sites_remove')}: ${host}` },
+            on: { click: () => void removeHost(host) },
         })
-    }
-    for (const type of ['dragleave', 'drop']) {
-        drop.addEventListener(type, () => drop.classList.remove('is-dragging'))
-    }
-    drop.addEventListener('drop', event => {
-        const file = event.dataTransfer?.files[0]
-        if (!file) return
-        event.preventDefault()
-        loadImportFile(file)
-    })
 
-    $('#importButton').addEventListener('click', importReadingList)
-    updateImportButton()
+        siteList.append(el('li', { class: 'plain-list-item' }, [
+            el('span', { class: 'site-host', text: host }),
+            remove,
+        ]))
+    }
 }
 
-async function loadImportFile (file) {
-    if (!file) return
-
-    hideImportResult()
-    try {
-        $('#jsonInput').value = await file.text()
-        $('#fileName').textContent = file.name
-    } catch (error) {
-        console.error('Read Later: unable to read import file.', error)
-        showImportResult('This file could not be read.', 'error')
+/**
+ * Ask Chrome for the host. This runs straight from the submit gesture; awaiting
+ * anything before `permissions.request` would lose the gesture.
+ */
+async function addHost () {
+    const host = normalizeHost(siteInput.value)
+    if (!host) {
+        showSitesStatus(t('options_sites_invalid'))
+        return
     }
-    updateImportButton()
-}
 
-async function importReadingList () {
-    const content = $('#jsonInput').value.trim()
-    if (!content) return
-
-    $('#importButton').disabled = true
-    $('#importButton').textContent = 'Importing…'
-    hideImportResult()
-
+    let granted = false
     try {
-        const results = await importItems(content)
-        showImportResults(results)
-
-        if (results.success > 0) {
-            // Clear the input so the same list is not imported twice.
-            $('#jsonInput').value = ''
-            $('#fileInput').value = ''
-            $('#fileName').textContent = ''
+        if (chrome.permissions?.request) {
+            granted = await chrome.permissions.request({ origins: originPatternsFor(host) })
         }
-
-        await Promise.all([
-            loadOptions(),
-            refreshExport(),
-        ])
-    } catch (error) {
-        console.error('Read Later: import failed.', error)
-        showImportResult('This is not valid JSON or JSONL.', 'error')
-    } finally {
-        $('#importButton').textContent = 'Import'
-        updateImportButton()
-    }
-}
-
-function showImportResults ({ success, skipped, usedLocalFallback }) {
-    const imported = `Imported ${pluralize(success, 'item')}.`
-    const message = success === 0
-        ? `Nothing was imported. ${pluralize(skipped.length, 'entry', 'entries')} skipped.`
-        : skipped.length
-            ? `${imported} ${skipped.length} skipped.`
-            : imported
-    const overflow = usedLocalFallback
-        ? ' Some items are stored on this computer because Chrome Sync is full.'
-        : ''
-    const type = success === 0 ? 'error' : skipped.length || usedLocalFallback ? 'warning' : 'success'
-
-    showImportResult(message + overflow, type)
-    updateStorageStatus()
-
-    if (!skipped.length) return
-    const shown = skipped.slice(0, 20)
-    const list = $('#importSkipped ul')
-    list.replaceChildren(...shown.map(({ location, reason }) => {
-        const item = document.createElement('li')
-        item.append(createElement('span', location), ` · ${reason}`)
-        return item
-    }))
-    if (skipped.length > shown.length) {
-        list.append(createElement('li', `…and ${skipped.length - shown.length} more`))
-    }
-    $('#importSkipped summary').textContent = `Show skipped ${skipped.length === 1 ? 'entry' : 'entries'}`
-    $('#importSkipped').hidden = false
-    $('#importSkipped').open = success === 0
-}
-
-function showImportResult (message, type) {
-    setStatus($('#importStatus'), message, type)
-    $('#importSkipped').hidden = true
-    $('#importResult').hidden = false
-    $('#importResult').dataset.type = type
-}
-
-function hideImportResult () {
-    $('#importResult').hidden = true
-    setStatus($('#importStatus'), '')
-}
-
-function pluralize (count, singular, plural = `${singular}s`) {
-    return `${count} ${count === 1 ? singular : plural}`
-}
-
-function describeImportError (error) {
-    if (error instanceof SyntaxError) return 'Not valid JSON'
-    if (error.message.startsWith('Missing required field')) return 'Missing URL or title'
-    if (error.message === 'Unsupported URL scheme') return 'Unsupported kind of URL'
-    if (error instanceof TypeError || error.message.startsWith('Invalid URL')) {
-        return 'Not a complete URL'
-    }
-    return error.message
-}
-
-async function importItems (content) {
-    const entries = parseReadingList(content)
-    const results = {
-        success:           0,
-        failed:            0,
-        skipped:           [],
-        usedLocalFallback: false,
+    } catch {
+        granted = false
     }
 
-    for (const entry of entries) {
-        try {
-            if (entry.error) throw entry.error
-            const imported = entry.item
+    if (!granted) {
+        showSitesStatus(t('options_sites_permission_denied'))
+        return
+    }
 
-            if (!imported?.url || !imported?.title) {
-                throw new Error('Missing required field: url or title')
-            }
+    siteInput.value = ''
+    showSitesStatus('')
+    await saveSetting('allowedHosts', [...new Set([...(settings?.allowedHosts ?? []), host])])
+    await loadSites()
+}
 
-            const url = parseReadingListUrl(imported.url)
-            const page = {
-                url,
-                title:      imported.title,
-                favIconUrl: getSiteFaviconUrl(url)
-                    || `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`,
-                date:       imported.timestamp
-                    ? new Date(imported.timestamp).getTime()
-                    : Date.now(),
-                scroll:     imported.scroll
-                    || { top: 0, height: 0, percent: '0%' },
-                video:      imported.video
-                    || { currentTime: 0, playbackRate: 1, percent: '0%' },
-            }
-
-            const result = await storage.setSavedPage(page)
-            if (result.error) results.usedLocalFallback = true
-            results.success++
-        } catch (error) {
-            results.failed++
-            results.skipped.push({
-                location: entry.location,
-                reason:   describeImportError(error),
-            })
-            console.error(
-                `Import error at ${entry.location}:`,
-                error.message,
-                '\nContent:',
-                entry.source.substring(0, 100)
-            )
+/**
+ * @param {string} host
+ */
+async function removeHost (host) {
+    try {
+        if (chrome.permissions?.remove) {
+            await chrome.permissions.remove({ origins: originPatternsFor(host) })
         }
+    } catch {
+        // A permission that was already gone needs no second removal.
     }
 
-    return results
+    const left = (settings?.allowedHosts ?? []).filter(allowed => allowed !== host)
+    await saveSetting('allowedHosts', left)
+    await loadSites()
 }
 
-function updateImportButton () {
-    $('#importButton').disabled = !$('#jsonInput').value.trim()
+/** @param {string} text */
+function showSitesStatus (text) {
+    sitesStatus.textContent = text
 }
 
-function bindExportControls () {
-    for (const input of $$('input[name="exportFormat"]')) {
-        input.addEventListener('change', renderExport)
-    }
-    $('#copy').addEventListener('click', copyExport)
-    $('#download').addEventListener('click', downloadExport)
-}
-
-async function refreshExport () {
-    const buttons = $$('#copy, #download')
-    const setDisabled = disabled => buttons.forEach(button => { button.disabled = disabled })
-    setDisabled(true)
-
-    try {
-        const pages = await storage.sortSavedByLatest()
-        exportItems = pages.map(simplifyPage)
-        $('#exportSummary').textContent = exportItems.length
-            ? `${pluralize(exportItems.length, 'item')} in your reading list.`
-            : 'Your reading list is empty.'
-        renderExport()
-        setDisabled(exportItems.length === 0)
-    } catch (error) {
-        console.error('Read Later: unable to prepare export.', error)
-        $('#exportSummary').textContent = 'The reading list could not be loaded.'
-    }
-}
-
-function simplifyPage (page) {
-    const result = {
-        timestamp: new Date(page.date).toISOString(),
-        title:     page.title,
-        url:       page.url,
-    }
-
-    const isDefaultScroll = page.scroll?.top === 0
-        && page.scroll?.height === 0
-        && page.scroll?.percent === '0%'
-    if (!isDefaultScroll) result.scroll = page.scroll
-
-    const isDefaultVideo = page.video?.currentTime === 0
-        && page.video?.playbackRate === 1
-        && page.video?.percent === '0%'
-    if (!isDefaultVideo) result.video = page.video
-
-    return result
-}
-
-function renderExport () {
-    const format = getChoice('exportFormat')
-    $('#json-output').textContent = serializeReadingList(exportItems, format)
-    $('#download').textContent = `Download ${format.toUpperCase()}`
-}
-
-async function copyExport () {
-    const copy = $('#copy')
-    try {
-        await navigator.clipboard.writeText(getExportOutput())
-        // Confirm on the button itself instead of with a separate message.
-        clearTimeout(copyResetTimer)
-        copy.textContent = 'Copied'
-        copy.classList.add('is-done')
-        copyResetTimer = setTimeout(() => {
-            copy.textContent = 'Copy'
-            copy.classList.remove('is-done')
-        }, 1600)
-    } catch (error) {
-        console.error('Read Later: unable to copy export.', error)
-        const message = 'Could not copy to the clipboard.'
-        setStatus($('#optionsStatus'), message, 'error')
-        setTimeout(() => {
-            if ($('#optionsStatus').textContent === message) setStatus($('#optionsStatus'), '')
-        }, 4000)
-    }
-}
-
-function downloadExport () {
-    const format = getChoice('exportFormat')
-    const mimeType = format === 'json'
-        ? 'application/json'
-        : 'application/x-ndjson'
-    const blob = new Blob([getExportOutput()], { type: mimeType })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-
-    link.href = url
-    link.download = `reading-list-${new Date().toISOString().split('T')[0]}.${format}`
-    link.click()
-    URL.revokeObjectURL(url)
-}
-
-function getExportOutput () {
-    return serializeReadingList(exportItems, getChoice('exportFormat'))
-}
-
-function createElement (tag, text) {
-    const element = document.createElement(tag)
-    element.textContent = text
-    return element
-}
-
-function setStatus (element, message, type = '') {
-    element.classList.remove('success', 'warning', 'error')
-    if (type) element.classList.add(type)
-    element.textContent = message
-}
-
-async function start () {
-    setupTooltips()
-    bindSidebarNavigation()
-    bindOptionControls()
-    bindImportControls()
-    bindExportControls()
-
-    await Promise.all([
-        loadOptions(),
-        refreshExport(),
+async function loadStorage () {
+    const [sync, list] = await Promise.all([
+        rpc('sync:status'),
+        rpc('list:query', { section: 'all', source: 'local', limit: 100 }),
     ])
+
+    syncData = sync.ok ? (sync.data ?? null) : null
+    renderSync(syncData)
+
+    localOnlyData = list.ok && list.data
+        ? { items: list.data.items ?? [], total: list.data.total ?? 0 }
+        : { items: [], total: 0 }
+    renderLocalOnly(localOnlyData)
 }
 
-// Module scripts run once the page is parsed, so the form is in place.
-start()
+/**
+ * @param {any} data
+ */
+function renderSync (data) {
+    if (!data) {
+        syncBadge.textContent = '—'
+        syncBadge.dataset.state = 'error'
+        storageUsed.textContent = ''
+        syncPending.textContent = ''
+        syncLast.textContent = t('error_sync')
+        return
+    }
+
+    const state = syncStatusKey(data.state)
+    syncBadge.textContent = t(state)
+    syncBadge.dataset.state = String(data.state ?? 'local')
+    storageUsed.textContent = t('options_storage_used', { size: formatBytes(data.bytesInUse) })
+    syncPending.textContent = Number(data.pending) > 0 ? `${t('status_pending')}: ${data.pending}` : ''
+
+    const when = formatLastSync(data.lastAt, document.documentElement.lang)
+    syncLast.textContent = when ? t('sync_last_at', { when }) : t('sync_never')
+}
+
+/**
+ * @param {{items: any[], total: number}} data
+ */
+function renderLocalOnly (data) {
+    localOnlyList.replaceChildren()
+    localOnlyEmpty.hidden = data.items.length > 0
+
+    for (const item of data.items) {
+        localOnlyList.append(el('li', { class: 'plain-list-item' }, [
+            el('span', { class: 'record-title', text: item.title || item.url || item.id }),
+            el('span', { class: 'record-domain', text: item.domain || '' }),
+        ]))
+    }
+}
+
+function loadAbout () {
+    try {
+        versionText.textContent = chrome.runtime.getManifest().version
+    } catch {
+        versionText.textContent = '—'
+    }
+    return loadLicense()
+}
+
+/** The full licence text is not localized; its first line names the licence. */
+async function loadLicense () {
+    const fallback = t('options_about_license_text')
+    try {
+        const response = await fetch(chrome.runtime.getURL('LICENSE'))
+        if (response.ok) {
+            const body = await response.text()
+            const line = body.split(/\r?\n/).map(text => text.trim()).find(Boolean)
+            if (line) {
+                licenseText.textContent = line
+                return
+            }
+        }
+    } catch {
+        // The licence file is not shipped in every build; the dictionary covers it.
+    }
+    licenseText.textContent = fallback
+}
+
+/**
+ * A change made by another page: adopt it unless a write of this page is still
+ * in flight, whose answer will settle the controls.
+ * @param {any} next
+ */
+function onExternalChange (next) {
+    confirmed = controlState(next)
+    if (writesInFlight > 0) return
+    void applySettings(confirmed)
+}
+
+/** @param {any} message */
+function onRuntimeMessage (message) {
+    if (message?.type !== 'items:changed') return
+    void loadStorage()
+}
+
+function bindEvents () {
+    document.addEventListener('change', onControlChange)
+
+    siteForm.addEventListener('submit', event => {
+        event.preventDefault()
+        void addHost()
+    })
+
+    onSettingsChanged(onExternalChange)
+
+    try {
+        chrome.runtime.onMessage.addListener(onRuntimeMessage)
+    } catch {
+        // A page opened outside the extension has no runtime; the rest works.
+    }
+}
+
+async function init () {
+    bindEvents()
+
+    const answer = await rpc('settings:get')
+    const initial = answer.ok && answer.data?.settings
+        ? controlState(answer.data.settings)
+        : controlState(DEFAULTS)
+
+    confirmed = initial
+    await applySettings(initial, { forceLanguage: true })
+    await Promise.all([loadSites(), loadStorage()])
+
+    if (!answer.ok) showStatus(t('error_storage'))
+}
+
+void init()

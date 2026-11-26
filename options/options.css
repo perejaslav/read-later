@@ -1,26 +1,24 @@
 @import "../modules/styles/theme.css";
-@import "../modules/styles/tooltip.css";
 @import "../modules/styles/frame.css";
+
+/* Page-level additions on top of the shared frame and palette. */
 
 * {
     box-sizing: border-box;
 }
 
 html {
-    scroll-padding-top: 56px;
+    scroll-padding-top: 24px;
 }
 
 body {
     min-width: 320px;
-    margin: 0;
-    background: var(--background);
-    color: var(--text);
-    font: 14px/1.5 var(--font-ui);
+    line-height: 1.5;
 }
 
 button,
 select,
-textarea {
+input {
     font: inherit;
 }
 
@@ -63,200 +61,287 @@ button:disabled {
     background: var(--surface-subtle);
 }
 
-h1 {
-    margin-bottom: 8px;
-    font-size: 32px;
-    line-height: 1.15;
-    letter-spacing: -0.025em;
+.small-button {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 12px;
 }
 
-/* Save errors and warnings float in view, like the Archive undo toast. */
-#optionsStatus {
+.page-title {
+    margin-bottom: 24px;
+    font-size: clamp(22px, 3vw, 28px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+/* Save failures and confirmations: in view, but out of the reading flow. */
+.save-status {
     position: fixed;
     right: 24px;
     bottom: 24px;
     z-index: 20;
     max-width: min(420px, calc(100vw - 48px));
+    margin: 0;
     padding: 10px 14px;
     border: 1px solid var(--border-strong);
     border-radius: 8px;
     background: var(--surface);
     box-shadow: var(--shadow);
+    color: var(--error);
     font-size: 13px;
 }
 
-#optionsStatus:empty {
+.save-status:empty {
     display: none;
 }
 
-.status-text.success {
-    color: var(--success);
-}
-
-.status-text.warning {
-    color: var(--warning);
-}
-
-.status-text.error {
-    color: var(--error);
-}
-
-.action-row,
-.export-actions {
+/* Readable at 200%: the form stacks before anything gets clipped. */
+.field-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
 }
 
-.action-row input[type="file"] {
+.field-label {
+    display: block;
+    min-width: 0;
+    font-weight: 650;
+}
+
+.text-input {
+    flex: 1 1 200px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+}
+
+.text-input:hover {
+    border-color: var(--border-strong);
+}
+
+.status-text {
+    margin: 8px 0 0;
+}
+
+.status-text:empty {
     display: none;
 }
 
-.file-name {
+.plain-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plain-list:empty {
+    display: none;
+}
+
+.plain-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+}
+
+.plain-list-item:first-child {
+    border-top: 0;
+}
+
+.site-host {
     min-width: 0;
-    overflow: hidden;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Import sits at the end of the row, after the chosen file name. */
-#importButton {
-    margin-left: auto;
-}
-
-.drop-zone {
-    position: relative;
-    border-radius: 7px;
-}
-
-.drop-zone.is-dragging #jsonInput {
-    border-color: var(--accent);
-    border-style: dashed;
-    background: var(--accent-soft);
-    box-shadow: var(--focus-ring);
-}
-
-#jsonInput,
-#json-output {
-    width: 100%;
-    min-height: 200px;
-    margin: 0 0 12px;
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--surface-subtle);
-    color: var(--text);
-    font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    overflow: auto;
-    overflow-wrap: break-word;
-    white-space: pre-wrap;
-}
-
-#jsonInput {
-    resize: vertical;
-}
-
-#json-output {
-    max-height: 360px;
-    margin-bottom: 0;
-}
-
-.import-result {
-    margin-top: 14px;
-    padding: 10px 12px;
-    border-radius: 7px;
-    background: var(--surface-subtle);
+    overflow-wrap: anywhere;
+    font-family: var(--rl-font-mono);
     font-size: 13px;
 }
 
-.import-result p {
-    margin: 0;
+.record-title {
+    min-width: 0;
+    flex: 1 1 260px;
+    overflow-wrap: anywhere;
 }
 
-.import-result[data-type="success"] p {
-    color: var(--success);
-}
-
-.import-result[data-type="warning"] p {
-    color: var(--warning);
-}
-
-.import-result[data-type="error"] p {
-    color: var(--error);
-}
-
-.import-result details {
-    margin-top: 6px;
+.record-domain {
     color: var(--muted);
-}
-
-.import-result summary {
-    width: fit-content;
-    color: var(--text);
-    cursor: pointer;
-}
-
-.import-result ul {
-    max-height: 180px;
-    margin: 6px 0 0;
-    padding-left: 18px;
-    overflow-y: auto;
     font-size: 12px;
 }
 
-.import-result li span {
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
+.storage-summary p:first-child {
+    margin-top: 0;
 }
 
-#copy {
-    min-width: 72px;
+.storage-summary p:last-child {
+    margin-bottom: 0;
 }
 
-#copy.is-done {
-    border-color: var(--success);
-    color: var(--success);
-}
-
-.export-heading {
+.storage-line {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    content: "";
+}
+
+.status-badge[data-state="synced"]::before {
+    background: var(--success);
+}
+
+.status-badge[data-state="pending"]::before {
+    background: var(--warning);
+}
+
+.status-badge[data-state="error"]::before {
+    background: var(--error);
+}
+
+.status-badge[data-state="disabled"]::before {
+    background: var(--border-strong);
+}
+
+.subsection-heading {
+    padding: 28px 4px 0;
+}
+
+.subsection-heading h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    line-height: 1.3;
+}
+
+/* Rows that hold an explanation and an action, not a switch. */
+.static-row {
+    cursor: default;
+}
+
+.static-row > button {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.help-card {
+    display: grid;
     gap: 24px;
 }
 
-.section-title-group {
-    min-width: 0;
+.help-group h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
 }
 
-.section-summary {
-    margin-top: 6px;
-    color: var(--text) !important;
-    font-size: 12px;
-    font-weight: 600;
+.help-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
 }
 
-.export-actions {
+.help-list > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.help-list dt {
     flex: 0 0 auto;
+    min-width: 96px;
+    color: var(--muted);
+}
+
+.help-list dd {
+    margin: 0;
+}
+
+kbd {
+    display: inline-block;
+    min-width: 24px;
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-family: var(--rl-font-mono);
+    font-size: 12px;
+    text-align: center;
+}
+
+.about-link {
+    overflow-wrap: anywhere;
+    color: var(--accent);
+}
+
+/* Compact density: the same text on a shorter row. */
+:root[data-density="compact"] .option-row,
+:root[data-density="compact"] .select-row {
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+:root[data-density="compact"] .card-body {
+    padding: 12px;
+}
+
+:root[data-density="compact"] .settings-section {
+    padding-bottom: 28px;
 }
 
 @media (max-width: 860px) {
     html {
         scroll-padding-top: 150px;
     }
+
+    .page-title {
+        margin-bottom: 16px;
+    }
+
+    .save-status {
+        right: 16px;
+        bottom: 16px;
+    }
 }
 
 @media (max-width: 680px) {
-    .export-heading {
-        display: block;
+    .segmented {
+        max-width: 100%;
     }
 
-    .export-actions {
-        margin-top: 14px;
+    .static-row {
+        align-items: flex-start;
     }
 
-    .export-actions {
-        flex-wrap: wrap;
+    .static-row > button {
+        margin-left: 0;
+    }
+
+    .help-list dt {
+        min-width: 72px;
     }
 }
