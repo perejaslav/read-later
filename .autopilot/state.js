@@ -11,9 +11,9 @@ window.STATE =
   "memoryFile": "AGENTS.md",
   "memoryOwner": "autopilot",
   "skillDir": "C:/Users/immor/.agents/skills/autopilot",
-  "baseCommit": null,
+  "baseCommit": "7cd566d",
   "startedAt": "2026-11-26T19:47:16+03:00",
-  "updatedAt": "2026-11-26T20:03:23+03:00",
+  "updatedAt": "2026-11-26T20:12:12+03:00",
   "finishedAt": null,
   "stages": [
     {
@@ -60,9 +60,9 @@ window.STATE =
     }
   ],
   "requirements": {
-    "total": 98,
+    "total": 99,
     "done": 0,
-    "inTicket": 97,
+    "inTicket": 80,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 1,
@@ -71,14 +71,12 @@ window.STATE =
   "tickets": [
     {
       "id": "01",
-      "title": "Фундамент: манифест, домен, база, локализация, сборка",
+      "title": "Каркас: манифест, локализация, тема, домен, сборка",
       "requirements": [
         "R01",
         "R05",
         "R06",
         "R38",
-        "R42",
-        "R43",
         "R44",
         "R45",
         "R46",
@@ -95,17 +93,15 @@ window.STATE =
         "tsconfig.json",
         "eslint.config.js",
         "_locales/",
-        "modules/domain/",
-        "modules/storage/db.js",
-        "modules/storage/repository.js",
-        "modules/storage/settings.js",
-        "modules/storage/migration.js",
+        "scripts/",
+        "icons/",
+        "modules/domain/url.js",
+        "modules/domain/item.js",
+        "modules/domain/query.js",
         "modules/ui/theme.js",
         "modules/ui/dom.js",
         "modules/ui/i18n.js",
         "modules/styles/",
-        "icons/",
-        "scripts/",
         "tests/fakes/",
         "NOTICE.md"
       ],
@@ -117,7 +113,32 @@ window.STATE =
     },
     {
       "id": "02",
-      "title": "Координатор: сохранение, состояния, undo, корзина",
+      "title": "Хранилище: IndexedDB, outbox, undo, tombstone, миграция",
+      "requirements": [
+        "R42",
+        "R43",
+        "R99i"
+      ],
+      "blockedBy": [
+        "01"
+      ],
+      "wave": 2,
+      "zone": [
+        "modules/storage/db.js",
+        "modules/storage/repository.js",
+        "modules/storage/settings.js",
+        "modules/storage/migration.js",
+        "tests/storage/"
+      ],
+      "review": "да — миграция данных",
+      "model": "сильная",
+      "status": "pending",
+      "retries": 0,
+      "repairs": 0
+    },
+    {
+      "id": "03",
+      "title": "Координатор: сохранение, состояния, undo, корзина, badge",
       "requirements": [
         "R07",
         "R08",
@@ -138,12 +159,13 @@ window.STATE =
         "R82",
         "R83",
         "R84",
-        "R96i"
+        "R97i"
       ],
       "blockedBy": [
-        "01"
+        "01",
+        "02"
       ],
-      "wave": 2,
+      "wave": 3,
       "zone": [
         "background/"
       ],
@@ -154,7 +176,7 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "03",
+      "id": "04",
       "title": "Popup: очередь, фильтры, клавиатура",
       "requirements": [
         "R19",
@@ -167,13 +189,12 @@ window.STATE =
         "R34",
         "R35",
         "R36",
-        "R37",
-        "R97i"
+        "R37"
       ],
       "blockedBy": [
-        "02"
+        "03"
       ],
-      "wave": 3,
+      "wave": 4,
       "zone": [
         "popup/",
         "modules/ui/keys.js",
@@ -188,20 +209,20 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "04",
-      "title": "Архив: разделы, поиск, фильтры, 10 000 записей",
+      "id": "05",
+      "title": "Архив: разделы, поиск, фильтры, сортировка, 10 000 записей",
       "requirements": [
         "R25",
         "R26",
         "R27",
         "R28",
         "R81",
-        "R92"
+        "R93"
       ],
       "blockedBy": [
-        "02"
+        "03"
       ],
-      "wave": 3,
+      "wave": 4,
       "zone": [
         "archive/"
       ],
@@ -212,7 +233,7 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "05",
+      "id": "06",
       "title": "Настройки: тема, язык, поведение, доступность",
       "requirements": [
         "R29",
@@ -220,9 +241,9 @@ window.STATE =
         "R31"
       ],
       "blockedBy": [
-        "02"
+        "03"
       ],
-      "wave": 3,
+      "wave": 4,
       "zone": [
         "options/"
       ],
@@ -233,7 +254,7 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "06",
+      "id": "07",
       "title": "Синхронизация: компактный формат, квоты, слияние, tombstone",
       "requirements": [
         "R03",
@@ -245,14 +266,14 @@ window.STATE =
         "R52",
         "R53",
         "R54",
-        "R85",
         "R86",
-        "R95"
+        "R87",
+        "R96"
       ],
       "blockedBy": [
-        "02"
+        "03"
       ],
-      "wave": 4,
+      "wave": 5,
       "zone": [
         "modules/storage/sync.js",
         "modules/storage/merge.js",
@@ -265,7 +286,7 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "07",
+      "id": "08",
       "title": "Прогресс чтения и видео",
       "requirements": [
         "R55",
@@ -276,14 +297,14 @@ window.STATE =
         "R60",
         "R61",
         "R63",
-        "R87",
         "R88",
-        "R89"
+        "R89",
+        "R90"
       ],
       "blockedBy": [
-        "02"
+        "03"
       ],
-      "wave": 4,
+      "wave": 5,
       "zone": [
         "content/",
         "modules/progress/",
@@ -297,22 +318,22 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "08",
+      "id": "09",
       "title": "Переносимость и P1: JSON, HTML/CSV, теги, закрепление, массовые операции",
       "requirements": [
         "R66",
         "R67",
         "R68",
         "R69",
-        "R91"
+        "R92"
       ],
       "blockedBy": [
-        "03",
         "04",
         "05",
-        "06"
+        "06",
+        "07"
       ],
-      "wave": 5,
+      "wave": 6,
       "zone": [
         "modules/domain/importer.js",
         "modules/export/",
@@ -328,7 +349,7 @@ window.STATE =
       "repairs": 0
     },
     {
-      "id": "09",
+      "id": "10",
       "title": "Приёмка: E2E, замеры, документация, поставка",
       "requirements": [
         "R02",
@@ -342,22 +363,17 @@ window.STATE =
         "R77",
         "R78",
         "R80",
-        "R90",
-        "R93",
+        "R85",
+        "R91",
         "R94",
+        "R95",
         "R98i"
       ],
       "blockedBy": [
         "01",
-        "02",
-        "03",
-        "04",
-        "05",
-        "06",
-        "07",
-        "08"
+        "09"
       ],
-      "wave": 6,
+      "wave": 7,
       "zone": [
         "docs/",
         "tests/e2e/",
@@ -404,9 +420,12 @@ window.STATE =
     "2026-11-26T20:02:58+03:00",
     "2026-11-26T20:03:01+03:00",
     "2026-11-26T20:03:06+03:00",
-    "2026-11-26T20:03:23+03:00"
+    "2026-11-26T20:03:23+03:00",
+    "2026-11-26T20:03:32+03:00",
+    "2026-11-26T20:12:08+03:00",
+    "2026-11-26T20:12:12+03:00"
   ],
-  "rev": 15,
+  "rev": 18,
   "waiting": null,
   "waits": [
     {
@@ -506,6 +525,18 @@ window.STATE =
     },
     {
       "t": "2026-11-26T20:03:23+03:00",
+      "k": "gate",
+      "g": "G3",
+      "ok": true,
+      "problems": 0
+    },
+    {
+      "t": "2026-11-26T20:12:08+03:00",
+      "k": "tickets",
+      "n": 10
+    },
+    {
+      "t": "2026-11-26T20:12:12+03:00",
       "k": "gate",
       "g": "G3",
       "ok": true,
@@ -922,87 +953,92 @@ window.STATE =
     {
       "id": "R82",
       "text": "«Страница/ссылка/команда/повторное сохранение» → «1 корректная запись; без дублей; URL не повреждён»",
-      "status": "in-ticket"
+      "status": "open"
     },
     {
       "id": "R83",
       "text": "«Закрыть popup, worker, Chrome и открыть снова» → «Очередь и прогресс сохранены; undo доступен до срока»",
-      "status": "in-ticket"
+      "status": "open"
     },
     {
       "id": "R84",
-      "text": "«Удаление → undo → архив → восстановить»",
-      "status": "in-ticket"
+      "text": "«Удаление → undo → архив → восстановить» → «Состояния корректны, нет потери данных»",
+      "status": "open"
     },
     {
       "id": "R85",
-      "text": "«Освободить место, offline/online» → «Promotion и повторная синхронизация, без дублей»",
-      "status": "in-ticket"
+      "text": "«100 KiB, 8 KiB, 512 элементов, rate limit» → «Локальные записи видны; ошибки обработаны, нет потери»",
+      "status": "open"
     },
     {
       "id": "R86",
-      "text": "«Два устройства; конкурирующие edit/delete/progress»",
-      "status": "in-ticket"
+      "text": "«Освободить место, offline/online» → «Promotion и повторная синхронизация, без дублей»",
+      "status": "open"
     },
     {
       "id": "R87",
-      "text": "«Два размера окна, поздняя загрузка картинок» → «Якорь восстановлен; fallback корректен; ручной scroll отменяет коррекцию»",
-      "status": "in-ticket"
+      "text": "«Два устройства; конкурирующие edit/delete/progress» → «Детерминированное слияние; удалённое не воскресает в пределах протокола»",
+      "status": "open"
     },
     {
       "id": "R88",
-      "text": "«HTML5 video и YouTube, пауза/seek/SPA» → «цель ±2 сек на поддержанных VOD»",
-      "status": "in-ticket"
+      "text": "«Два размера окна, поздняя загрузка картинок» → «Якорь восстановлен; fallback корректен; ручной scroll отменяет коррекцию»",
+      "status": "open"
     },
     {
       "id": "R89",
-      "text": "«Нет доступа к сайту, недоступный/внутренний URL»",
-      "status": "in-ticket"
+      "text": "«HTML5 video и YouTube, пауза/seek/SPA» → «Возврат к сохранённой позиции (цель ±2 сек), без autoplay и переноса между видео»",
+      "status": "open"
     },
     {
       "id": "R90",
-      "text": "«Клавиши Vim и стандартные, поиск, RU/EN, 200%»",
-      "status": "in-ticket"
+      "text": "«Нет доступа к сайту, недоступный/внутренний URL» → «Ссылка при допустимой схеме сохраняется, прогресс явно недоступен; небезопасные URL отвергнуты»",
+      "status": "open"
     },
     {
       "id": "R91",
-      "text": "«Импорт битого/опасного JSON, дубли, roundtrip»",
-      "status": "in-ticket"
+      "text": "«Клавиши Vim и стандартные, поиск, RU/EN, 200%» → «Все основные операции доступны; нет конфликтов с вводом»",
+      "status": "open"
     },
     {
       "id": "R92",
-      "text": "«10 000 локальных записей» → «Архив/поиск работают без зависаний; пагинация; замеры»",
-      "status": "in-ticket"
+      "text": "«Импорт битого/опасного JSON, дубли, roundtrip» → «Нет исполнения кода и потери существующих данных»",
+      "status": "open"
     },
     {
       "id": "R93",
-      "text": "«Миграция исходной схемы и авария на середине» → «Повторный запуск безопасен; исходные записи сохранены»",
-      "status": "in-ticket"
+      "text": "«10 000 локальных записей» → «Архив/поиск работают без зависаний; пагинация; замеры»",
+      "status": "open"
     },
     {
       "id": "R94",
-      "text": "«Сборка ZIP и установка unpacked»",
-      "status": "in-ticket"
+      "text": "«Миграция исходной схемы и авария на середине» → «Повторный запуск безопасен; исходные записи сохранены»",
+      "status": "open"
     },
     {
       "id": "R95",
-      "text": "«Реальный Chrome Sync (2 профиля/устройства с одним ID)» → «если доступа нет — пометить NOT RUN, не выдавать моки за подтверждение»",
-      "status": "in-ticket"
+      "text": "«Сборка ZIP и установка unpacked» → «manifest.json в корне, нет ошибок worker/страниц; без dev-зависимостей и секретов»",
+      "status": "open"
     },
     {
-      "id": "R96i",
-      "text": "(подразумевается) пользователь должен видеть и находить свои записи: список, поиск и переход к странице работают без сети",
-      "status": "in-ticket"
+      "id": "R96",
+      "text": "«Реальный Chrome Sync (2 профиля/устройства с одним ID)» → «Проверить доставку изменений и overflow; если доступа нет — пометить NOT RUN, не выдавать моки за подтверждение»",
+      "status": "open"
     },
     {
       "id": "R97i",
-      "text": "(подразумевается) расширение ставится и работает в чистом профиле Chrome без ошибок service worker и страниц расширения",
-      "status": "in-ticket"
+      "text": "(подразумевается) пользователь должен видеть и находить свои записи: список, поиск и переход к странице работают без сети",
+      "status": "open"
     },
     {
       "id": "R98i",
+      "text": "(подразумевается) расширение ставится и работает в чистом профиле Chrome без ошибок service worker и страниц расширения",
+      "status": "open"
+    },
+    {
+      "id": "R99i",
       "text": "(подразумевается) сохранённые данные не теряются при ошибке записи, квоты, импорта или миграции",
-      "status": "in-ticket"
+      "status": "open"
     }
   ],
   "gates": {
@@ -1021,7 +1057,7 @@ window.STATE =
     },
     "G3": {
       "ok": true,
-      "at": "2026-11-26T20:03:23+03:00",
+      "at": "2026-11-26T20:12:12+03:00",
       "problems": 0
     }
   },
