@@ -601,6 +601,9 @@
     "error_generic": {
         "message": "Something went wrong"
     },
+    "error_shortcut_conflict": {
+        "message": "Saving still works: another program uses this shortcut. Assign a new one at chrome://extensions/shortcuts."
+    },
     "error_progress_unavailable": {
         "message": "Progress is unavailable for this page"
     },

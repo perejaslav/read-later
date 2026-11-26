@@ -601,6 +601,9 @@
     "error_generic": {
         "message": "Что-то пошло не так"
     },
+    "error_shortcut_conflict": {
+        "message": "Сохранение работает: это сочетание занято другой программой. Назначьте новое на странице chrome://extensions/shortcuts."
+    },
     "error_progress_unavailable": {
         "message": "Прогресс для этой страницы недоступен"
     },

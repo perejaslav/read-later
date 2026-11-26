@@ -1,9 +1,8 @@
 // @ts-check
 
-import { t } from '../modules/ui/i18n.js'
 import { flashFailure } from './badge.js'
 import { savePageFromTab } from './handlers.js'
-import { ensureI18n } from './messages.js'
+import { localizedText } from './messages.js'
 
 /**
  * Keyboard shortcuts. `_execute_action` (Alt+Shift+Z) is opened by Chrome
@@ -50,9 +49,8 @@ export async function reportShortcutAvailability () {
     const save = all.find(command => command.name === COMMAND_SAVE_PAGE)
     if (save?.shortcut) return save.shortcut
 
-    await ensureI18n()
-    const hint = t(SHORTCUT_HINT_KEY)
-    if (hint !== SHORTCUT_HINT_KEY) {
+    const hint = await localizedText(SHORTCUT_HINT_KEY, '')
+    if (hint) {
         try {
             await globalThis.chrome?.action?.setTitle({ title: hint })
         } catch {

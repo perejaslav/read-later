@@ -188,7 +188,7 @@ function mergeSave (existing, fresh, { now, deviceId, title, progress, tombstone
 /**
  * @param {{url: string, title?: string, progress?: any, now?: number, deviceId?: string}} input
  * @param {{withProgress: boolean}} options
- * @returns {Promise<{ok: true, item: Item, created: boolean}|Failure>}
+ * @returns {Promise<{ok: true, item: Item, created: boolean, undo?: StoredUndoEntry}|Failure>}
  */
 async function saveRecord (input, { withProgress }) {
     const now = input.now ?? Date.now()
@@ -206,16 +206,23 @@ async function saveRecord (input, { withProgress }) {
 
     const progress = withProgress ? normalizeProgress(input.progress) : null
 
-    return attempt(() => withTx([STORE.ITEMS, STORE.OUTBOX, STORE.TOMBSTONES], 'readwrite', async ctx => {
+    return attempt(() => withTx([STORE.ITEMS, STORE.OUTBOX, STORE.TOMBSTONES, STORE.UNDO], 'readwrite', async ctx => {
         const items = ctx.store(STORE.ITEMS)
         const tombstones = ctx.store(STORE.TOMBSTONES)
 
         const existing = await items.index('canonicalKey').get(fresh.canonicalKey)
         const tombstone = await tombstones.get(fresh.id)
 
+        /** @type {StoredUndoEntry|undefined} */
+        let undo
         let item
         let created = false
         if (existing) {
+            if (existing.status !== STATUS.INBOX) {
+                const entry = undoEntryFor(existing, { now, ttlMs: UNDO_TTL_MS })
+                const key = await ctx.store(STORE.UNDO).add(entry)
+                undo = { ...entry, key }
+            }
             item = mergeSave(existing, fresh, { now, deviceId, title: input.title, progress, tombstone })
         } else {
             item = fresh
@@ -226,16 +233,19 @@ async function saveRecord (input, { withProgress }) {
             created = true
         }
 
+        if (undo) await trimUndo(ctx, now)
         await items.put(item)
         await enqueue(ctx, { kind: 'upsert', id: item.id, now })
-        return { ok: /** @type {const} */ (true), item, created }
+        return undo
+            ? { ok: /** @type {const} */ (true), item, created, undo }
+            : { ok: /** @type {const} */ (true), item, created }
     }))
 }
 
 /**
  * Save the page the user is reading, with the position they reached.
  * @param {{url: string, title?: string, progress?: any, now?: number, deviceId?: string}} input
- * @returns {Promise<{ok: true, item: Item, created: boolean}|Failure>}
+ * @returns {Promise<{ok: true, item: Item, created: boolean, undo?: StoredUndoEntry}|Failure>}
  */
 export async function savePage (input) {
     return saveRecord(input, { withProgress: true })
@@ -245,7 +255,7 @@ export async function savePage (input) {
  * Save a link without opening it: the site is never fetched and no progress is
  * recorded.
  * @param {{url: string, title?: string, now?: number, deviceId?: string}} input
- * @returns {Promise<{ok: true, item: Item, created: boolean}|Failure>}
+ * @returns {Promise<{ok: true, item: Item, created: boolean, undo?: StoredUndoEntry}|Failure>}
  */
 export async function saveLink (input) {
     return saveRecord(input, { withProgress: false })

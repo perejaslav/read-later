@@ -110,7 +110,12 @@ export async function savePageFromTab ({ tabId } = {}) {
             // The tab was closed by the user while the record was being written.
         }
     }
-    return { ok: true, data: { item: result.item, created: result.created } }
+    return {
+        ok: true,
+        data: result.undo
+            ? { item: result.item, created: result.created, undo: result.undo }
+            : { item: result.item, created: result.created },
+    }
 }
 
 /**
@@ -131,7 +136,12 @@ export async function saveUrl ({ url, title } = {}) {
     if (!result.ok) return fromFailure(result)
 
     await afterWrite('inbox')
-    return { ok: true, data: { item: result.item, created: result.created } }
+    return {
+        ok: true,
+        data: result.undo
+            ? { item: result.item, created: result.created, undo: result.undo }
+            : { item: result.item, created: result.created },
+    }
 }
 
 /**

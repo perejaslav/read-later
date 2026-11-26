@@ -197,6 +197,7 @@ describe('item:save-page', () => {
         expect(second.data.item.id).toBe(first.data.item.id)
         expect(second.data.item.title).toBe('A better title')
         expect(second.data.item.progress.scroll.ratio).toBe(0.25)
+        expect(second.data.undo).toBeUndefined()
 
         const list = await call(RPC.LIST_QUERY, {})
         expect(list.data.items).toHaveLength(1)
@@ -282,6 +283,40 @@ describe('save and close', () => {
         expect(response.ok).toBe(false)
         expect(response.code).toBe('quota')
         expect(env.calls.removed).toHaveLength(0)
+    })
+})
+
+describe('saving a record back into the queue', () => {
+    test('returns an archived record to the queue and hands out undo', async () => {
+        const saved = await call(RPC.SAVE_URL, { url: 'https://example.com/comeback' })
+        const id = saved.data.item.id
+        await call(RPC.SET_STATUS, { id, status: 'archived' })
+
+        const again = await call(RPC.SAVE_URL, { url: 'https://example.com/comeback', title: 'Back' })
+
+        expect(again.ok).toBe(true)
+        expect(again.data.created).toBe(false)
+        expect(again.data.item.status).toBe('inbox')
+        expect(again.data.undo.before.status).toBe('archived')
+
+        const undone = await call(RPC.UNDO, {})
+        expect(undone.data.undone).toBe(true)
+        expect(undone.data.item.status).toBe('archived')
+    })
+
+    test('restores a trashed record and hands out undo', async () => {
+        const saved = await call(RPC.SAVE_URL, { url: 'https://example.com/restored' })
+        const id = saved.data.item.id
+        await call(RPC.SET_STATUS, { id, status: 'trashed' })
+
+        const again = await call(RPC.SAVE_URL, { url: 'https://example.com/restored' })
+
+        expect(again.data.item.status).toBe('inbox')
+        expect(again.data.undo.before.status).toBe('trashed')
+
+        const undone = await call(RPC.UNDO, {})
+        expect(undone.data.undone).toBe(true)
+        expect(undone.data.item.status).toBe('trashed')
     })
 })
 
