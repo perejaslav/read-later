@@ -2,12 +2,16 @@
 
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
+import { createChromeStorage } from '../fakes/chrome-storage.js'
 
 globalThis.indexedDB = new IDBFactory()
 globalThis.IDBKeyRange = /** @type {typeof globalThis.IDBKeyRange} */ (/** @type {unknown} */ (IDBKeyRange))
+
+const storage = createChromeStorage()
 globalThis.chrome = /** @type {any} */ ({
     runtime: { id: 'ext-id' },
     permissions: {},
+    storage: storage.chrome.storage,
 })
 
 const { DB_NAME, closeDb, withTx } = await import('../../modules/storage/db.js')
@@ -147,6 +151,70 @@ describe('progress:update write', () => {
         expect(second.data.reason).toBe('throttled')
         const item = await readByKey('https://rate.example/a')
         expect(item.progress.scroll.ratio).toBe(0.01)
+    })
+})
+
+describe('auto archive', () => {
+    /**
+     * @param {string} url
+     * @param {number} ratio
+     * @returns {Promise<any>}
+     */
+    async function reportReading (url, ratio) {
+        return handlers['progress:update']({
+            url,
+            canonicalKey: url,
+            progress: {
+                scroll: {
+                    scrollTop: Math.round(ratio * 1000),
+                    scrollHeight: 2000,
+                    viewportHeight: 1000,
+                    ratio,
+                    anchor: null,
+                    capturedAt: NOW,
+                },
+                video: null,
+            },
+        }, senderFor(url))
+    }
+
+    test('keeps the record in the inbox by default even at 97%', async () => {
+        await chrome.storage.local.set({ 'rl:settings': { autoArchive: false } })
+        await repository.savePage({ url: 'https://auto.example/off', title: 'Off', now: NOW, deviceId: 'dev' })
+
+        await reportReading('https://auto.example/off', 0.97)
+
+        const item = await readByKey('https://auto.example/off')
+        expect(item.status).toBe('inbox')
+        expect(item.progress.scroll.ratio).toBe(0.97)
+        expect(item.statusChangedAt).toBe(item.createdAt)
+    })
+
+    test('archives a reading record that reaches the threshold', async () => {
+        await chrome.storage.local.set({ 'rl:settings': { autoArchive: true, autoArchiveThreshold: 95 } })
+        await repository.savePage({ url: 'https://auto.example/on', title: 'On', now: NOW, deviceId: 'dev' })
+        const before = await readByKey('https://auto.example/on')
+
+        const result = await reportReading('https://auto.example/on', 0.96)
+
+        expect(result.data.archived).toBe(true)
+        const item = await readByKey('https://auto.example/on')
+        expect(item.status).toBe('archived')
+        expect(item.progress.scroll.ratio).toBe(0.96)
+        expect(item.versions.status.c).toBe(before.versions.status.c + 1)
+        expect(item.versions.metadata).toEqual(before.versions.metadata)
+    })
+
+    test('leaves a reading record below the threshold in the inbox', async () => {
+        await chrome.storage.local.set({ 'rl:settings': { autoArchive: true, autoArchiveThreshold: 95 } })
+        await repository.savePage({ url: 'https://auto.example/below', title: 'Below', now: NOW, deviceId: 'dev' })
+
+        const result = await reportReading('https://auto.example/below', 0.94)
+
+        expect(result.data.archived).toBe(false)
+        const item = await readByKey('https://auto.example/below')
+        expect(item.status).toBe('inbox')
+        expect(item.progress.scroll.ratio).toBe(0.94)
     })
 })
 

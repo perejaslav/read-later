@@ -1,0 +1,11 @@
+# Every text file is checked out with LF, whatever core.autocrlf says, so a
+# fresh clone builds a byte-identical ZIP. Binary assets stay untouched.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.zip binary

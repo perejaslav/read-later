@@ -4,7 +4,7 @@ import * as repository from '../modules/storage/repository.js'
 import { getSettings, setSettings } from '../modules/storage/settings.js'
 import { syncNow, syncStatus } from '../modules/storage/sync.js'
 import { STORE, withTx } from '../modules/storage/db.js'
-import { newItem } from '../modules/domain/item.js'
+import { GROUPS, bumpGroup, newItem } from '../modules/domain/item.js'
 import {
     buildExport,
     importRecords,
@@ -224,6 +224,30 @@ async function undoLast () {
 }
 
 /**
+ * Remember that the user opened a record. `lastOpenedAt` and `updatedAt` are
+ * metadata, so the "last opened" sort has data and the status and progress
+ * versions stay where they were.
+ * @param {string} id
+ * @param {number} now
+ * @returns {Promise<void>}
+ */
+async function markOpened (id, now) {
+    await withTx([STORE.ITEMS, STORE.OUTBOX], 'readwrite', async ctx => {
+        const items = ctx.store(STORE.ITEMS)
+        const item = await items.get(id)
+        if (!item) return
+
+        await items.put(bumpGroup({ ...item, lastOpenedAt: now }, GROUPS.METADATA, { now }))
+
+        const outbox = ctx.store(STORE.OUTBOX)
+        const jobs = await outbox.getAll()
+        const pending = jobs.find(job => job.id === id)
+        if (pending) await outbox.put({ ...pending, kind: 'upsert', attempts: 0, nextAt: now })
+        else await outbox.add({ kind: 'upsert', id, attempts: 0, nextAt: now })
+    })
+}
+
+/**
  * @param {any} payload
  * @returns {Promise<any>}
  */
@@ -245,6 +269,7 @@ async function openItem (payload) {
         return failure('open-failed', await describeFailure('internal', /** @type {any} */ (error)?.message))
     }
 
+    await markOpened(found.item.id, Date.now())
     await broadcastChanged('opened')
     return { ok: true, data: {} }
 }

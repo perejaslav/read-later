@@ -493,6 +493,31 @@ describe('item:open', () => {
         expect(stored.item.status).toBe('inbox')
         expect(env.calls.removed).toHaveLength(0)
     })
+
+    test('records lastOpenedAt as metadata and revives the "last opened" sort', async () => {
+        const first = await call(RPC.SAVE_URL, { url: 'https://example.com/opened-first' })
+        const second = await call(RPC.SAVE_URL, { url: 'https://example.com/opened-second' })
+        await call(RPC.SET_STATUS, { id: first.data.item.id, status: 'archived' })
+        await call(RPC.SET_STATUS, { id: second.data.item.id, status: 'archived' })
+
+        const before = (await repository.getItem(second.data.item.id)).item
+        expect(before.lastOpenedAt).toBe(0)
+
+        const response = await call(RPC.OPEN, { id: second.data.item.id, mode: 'background' })
+        expect(response.ok).toBe(true)
+
+        const after = (await repository.getItem(second.data.item.id)).item
+        expect(after.lastOpenedAt).toBeGreaterThan(0)
+        expect(after.updatedAt).toBe(after.lastOpenedAt)
+        expect(after.versions.metadata.c).toBe(before.versions.metadata.c + 1)
+        expect(after.versions.status).toEqual(before.versions.status)
+        expect(after.versions.progress).toEqual(before.versions.progress)
+        expect(after.status).toBe('archived')
+
+        const list = await call(RPC.LIST_QUERY, { section: 'archived', sort: 'lastOpenedAt', dir: 'desc' })
+        expect(list.data.items[0].id).toBe(second.data.item.id)
+        expect(list.data.items[0].lastOpenedAt).toBeGreaterThan(list.data.items[1].lastOpenedAt)
+    })
 })
 
 describe('alarms and menus', () => {

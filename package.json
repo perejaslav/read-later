@@ -10,7 +10,7 @@
         "check": "bun run typecheck && bun run lint && bun run test",
         "typecheck": "tsc --noEmit",
         "lint": "eslint .",
-        "test": "bun test --path-ignore-patterns options/importValidation.test.mjs --path-ignore-patterns tests/release-package.test.mjs",
+        "test": "bun test",
         "build": "bun scripts/build.mjs",
         "zip": "bun scripts/zip.mjs",
         "e2e": "bun scripts/e2e.mjs",

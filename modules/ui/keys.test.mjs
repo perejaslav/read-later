@@ -71,9 +71,9 @@ describe('case matters', () => {
         expect(reduceKeys(initialKeyState(), keydown('A'), { now: 0 }).action).toBe('open-archive')
     })
 
-    test('o opens, O opens in a new tab', () => {
+    test('o opens in the configured mode, O opens in a background tab', () => {
         expect(reduceKeys(initialKeyState(), keydown('o'), { now: 0 }).action).toBe('open')
-        expect(reduceKeys(initialKeyState(), keydown('O'), { now: 0 }).action).toBe('open-new')
+        expect(reduceKeys(initialKeyState(), keydown('O'), { now: 0 }).action).toBe('open-background')
     })
 
     test('an upper-case D or Y does nothing', () => {
@@ -97,9 +97,9 @@ describe('navigation and actions', () => {
 
     test('Enter and the modifiers pick the open mode', () => {
         expect(reduceKeys(initialKeyState(), keydown('Enter'), { now: 0 }).action).toBe('open')
-        expect(reduceKeys(initialKeyState(), keydown('Enter', { ctrlKey: true }), { now: 0 }).action).toBe('open-new')
-        expect(reduceKeys(initialKeyState(), keydown('Enter', { metaKey: true }), { now: 0 }).action).toBe('open-new')
-        expect(reduceKeys(initialKeyState(), keydown('Enter', { altKey: true }), { now: 0 }).action).toBe('open-background')
+        expect(reduceKeys(initialKeyState(), keydown('Enter', { ctrlKey: true }), { now: 0 }).action).toBe('open-background')
+        expect(reduceKeys(initialKeyState(), keydown('Enter', { metaKey: true }), { now: 0 }).action).toBe('open-background')
+        expect(reduceKeys(initialKeyState(), keydown('Enter', { altKey: true }), { now: 0 }).action).toBe('open-new')
     })
 
     test('single-key actions are mapped', () => {
@@ -197,7 +197,7 @@ describe('vim off', () => {
 
     test('Ctrl+Enter and Ctrl+Z keep their meaning', () => {
         const options = { now: 0, vimEnabled: false }
-        expect(reduceKeys(initialKeyState(), keydown('Enter', { ctrlKey: true }), options).action).toBe('open-new')
+        expect(reduceKeys(initialKeyState(), keydown('Enter', { ctrlKey: true }), options).action).toBe('open-background')
         expect(reduceKeys(initialKeyState(), keydown('z', { ctrlKey: true }), options).action).toBe('undo')
     })
 })

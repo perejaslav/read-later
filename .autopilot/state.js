@@ -13,7 +13,7 @@ window.STATE =
   "skillDir": "C:/Users/immor/.agents/skills/autopilot",
   "baseCommit": "7cd566d",
   "startedAt": "2026-11-26T19:47:16+03:00",
-  "updatedAt": "2026-11-26T22:09:13+03:00",
+  "updatedAt": "2026-11-26T23:03:21+03:00",
   "finishedAt": null,
   "stages": [
     {
@@ -55,12 +55,14 @@ window.STATE =
     },
     {
       "id": "review",
-      "status": "active",
-      "startedAt": "2026-11-26T22:05:25+03:00"
+      "status": "done",
+      "startedAt": "2026-11-26T22:05:25+03:00",
+      "finishedAt": "2026-11-26T22:20:32+03:00"
     },
     {
       "id": "final",
-      "status": "pending"
+      "status": "active",
+      "startedAt": "2026-11-26T22:20:32+03:00"
     }
   ],
   "requirements": {
@@ -508,14 +510,62 @@ window.STATE =
       ],
       "review": "да — ремонт ветки",
       "model": "сильная",
+      "status": "done",
+      "startedAt": "2026-11-26T22:09:13+03:00",
+      "finishedAt": "2026-11-26T22:21:48+03:00",
+      "retries": 0,
+      "repairs": 0,
+      "tests": {
+        "passed": 379,
+        "failed": 0
+      },
+      "commit": "1b382f0"
+    },
+    {
+      "id": "F2",
+      "title": "Ремонт по слепой приёмке",
+      "requirements": [
+        "R11",
+        "R13",
+        "R15",
+        "R27",
+        "R34",
+        "R54",
+        "R73",
+        "R76",
+        "R92",
+        "R94"
+      ],
+      "blockedBy": [
+        "F1"
+      ],
+      "wave": 9,
+      "zone": [
+        "background/handlers.js",
+        "background/progress.js",
+        "modules/ui/keys.js",
+        "modules/domain/query.js",
+        ".gitattributes",
+        "scripts/build.mjs",
+        "scripts/zip.mjs",
+        "modules/favicon.mjs",
+        "tests/release-package.test.mjs",
+        "release.sh",
+        "package.json",
+        "README.md",
+        "docs/TEST-REPORT.md",
+        "docs/architecture.md"
+      ],
+      "review": "нет",
+      "model": "сильная",
       "status": "in-progress",
       "retries": 0,
       "repairs": 0,
-      "startedAt": "2026-11-26T22:09:13+03:00"
+      "startedAt": "2026-11-26T23:03:21+03:00"
     }
   ],
   "tests": {
-    "passed": 399,
+    "passed": 379,
     "failed": 0
   },
   "debt": {
@@ -546,9 +596,20 @@ window.STATE =
     "E2E: background/background.js ne vyzyvaet runMigrations(), rl:migration:state otsutstvuet (R43/R94)",
     "poisk P95 117ms pri celi 100ms (90ms debounce + 9.3ms zapros)",
     "v dist/ZIP ostayutsya dexie.min.js, modules/localStore, modules/prototypes",
-    "README/PRIVACY/CHANGELOG ne kopiruyutsya v ZIP"
+    "README/PRIVACY/CHANGELOG ne kopiruyutsya v ZIP",
+    "package.json test isklyuchaet tests/release-package.test.mjs i suschestvuyuschij options/importValidation.test.mjs"
   ],
-  "blind": null,
+  "blind": {
+    "checked": 15,
+    "matched": 7,
+    "mismatches": [
+      "A01 - сохранение страницы/ссылки работает, но контекстное меню и команда не прожимались в браузере",
+      "A04 - лимиты sync проверены только unit-тестами, в браузере NOT RUN",
+      "A08 - YouTube адаптер только unit, live/DRM не проверялись",
+      "A12 - архив и попап держат 10 000, но импорт 10 000 записей идёт 205 секунд",
+      "A14 - ZIP из свежего клона не совпадает по SHA с поставленным (CRLF, нет .gitattributes)"
+    ]
+  },
   "beats": [
     "2026-11-26T19:47:16+03:00",
     "2026-11-26T19:47:32+03:00",
@@ -595,9 +656,15 @@ window.STATE =
     "2026-11-26T22:05:25+03:00",
     "2026-11-26T22:09:02+03:00",
     "2026-11-26T22:09:03+03:00",
-    "2026-11-26T22:09:13+03:00"
+    "2026-11-26T22:09:13+03:00",
+    "2026-11-26T22:20:23+03:00",
+    "2026-11-26T22:20:32+03:00",
+    "2026-11-26T22:21:48+03:00",
+    "2026-11-26T23:03:06+03:00",
+    "2026-11-26T23:03:20+03:00",
+    "2026-11-26T23:03:21+03:00"
   ],
-  "rev": 51,
+  "rev": 60,
   "waiting": null,
   "waits": [
     {
@@ -1011,6 +1078,78 @@ window.STATE =
       "k": "ticket",
       "ids": [
         "F1"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T22:20:23+03:00",
+      "k": "ticket",
+      "ids": [
+        "F1"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 379,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T22:20:32+03:00",
+      "k": "ticket",
+      "ids": [
+        "F1"
+      ],
+      "act": "review"
+    },
+    {
+      "t": "2026-11-26T22:20:32+03:00",
+      "k": "stage",
+      "id": "final",
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T22:21:48+03:00",
+      "k": "ticket",
+      "ids": [
+        "F1"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 379,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T22:21:48+03:00",
+      "k": "add",
+      "key": "concerns",
+      "n": 1
+    },
+    {
+      "t": "2026-11-26T23:03:06+03:00",
+      "k": "gate",
+      "g": "G4",
+      "ok": false,
+      "checked": 15,
+      "matched": 7
+    },
+    {
+      "t": "2026-11-26T23:03:20+03:00",
+      "k": "tickets",
+      "n": 12
+    },
+    {
+      "t": "2026-11-26T23:03:20+03:00",
+      "k": "gate",
+      "g": "G3",
+      "ok": true,
+      "problems": 0
+    },
+    {
+      "t": "2026-11-26T23:03:21+03:00",
+      "k": "ticket",
+      "ids": [
+        "F2"
       ],
       "act": "start"
     }
@@ -1529,8 +1668,14 @@ window.STATE =
     },
     "G3": {
       "ok": true,
-      "at": "2026-11-26T22:09:03+03:00",
+      "at": "2026-11-26T23:03:20+03:00",
       "problems": 0
+    },
+    "G4": {
+      "ok": false,
+      "at": "2026-11-26T23:03:06+03:00",
+      "checked": 15,
+      "matched": 7
     }
   },
   "result": null

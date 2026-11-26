@@ -6,8 +6,8 @@
  *
  *   bun run build
  */
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { basename, extname, join, relative, resolve, sep } from 'node:path'
 
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
@@ -28,6 +28,21 @@ const ENTRIES = [
 
 const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'coverage', '__pycache__'])
 const SKIP_FILE = /(^|\/)(\.DS_Store|Thumbs\.db)$|\.(test|spec)\.[cm]?js$|\.map$|\.d\.ts$/
+
+/** Text files are written to `dist/` with LF, whatever the checkout used. */
+const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.json', '.css', '.html', '.md', '.svg', '.txt'])
+
+/**
+ * A CRLF checkout must not change the bytes of `dist/` or of the ZIP built
+ * from it, so every text file is normalized to LF after copying.
+ * @param {string} path
+ */
+function normalizeLineEndings (path) {
+    if (!TEXT_EXTENSIONS.has(extname(path).toLowerCase()) && basename(path) !== 'LICENSE') return
+    const data = readFileSync(path)
+    if (!data.includes(13)) return
+    writeFileSync(path, data.toString('utf8').replace(/\r\n/g, '\n'))
+}
 
 function skipPath (path) {
     return SKIP_FILE.test(path.split(sep).join('/'))
@@ -95,6 +110,8 @@ for (const entry of ENTRIES) {
         },
     })
 }
+
+for (const file of listFiles(dist)) normalizeLineEndings(file)
 
 const shipped = listFiles(dist)
 if (shipped.length === 0) fail('dist is empty')

@@ -13,6 +13,8 @@
  * - nothing is intercepted while the user types: IME, inputs, textareas and
  *   contenteditable are silent;
  * - `Ctrl+T` / `Ctrl+W` / `Ctrl+L` / `F5` and other browser shortcuts pass by;
+ * - `Enter`/`o` open in the configured mode, `Ctrl+Enter`/`O` in a background
+ *   tab, `Alt+Enter` in the alternative (new active) tab;
  * - with `vimEnabled: false` the Vim letters go quiet, arrows and Enter stay;
  * - with `physicalKeys: true` the letter is taken from `event.code`, so the
  *   layout (Cyrillic, AZERTY) does not matter.
@@ -149,7 +151,7 @@ const ACTION_KEYS = {
     End: 'last',
     Enter: 'open',
     o: 'open',
-    O: 'open-new',
+    O: 'open-background',
     a: 'archive',
     A: 'open-archive',
     Delete: 'trash',
@@ -187,15 +189,16 @@ export function reduceKeys (state, event, options = {}) {
     const key = readKey(event, physicalKeys)
     if (key === '' || key === 'Process' || key === 'Unidentified') return ignored()
 
-    // Alt is a browser modifier except for the one shortcut the brief names.
+    // Alt is a browser modifier except for the one shortcut the brief names:
+    // the alternative open mode (a new active tab instead of the configured one).
     if (event.altKey) {
-        return key === 'Enter' ? fire('open-background') : ignored()
+        return key === 'Enter' ? fire('open-new') : ignored()
     }
 
     // Ctrl/Cmd: only Enter and Z belong to the list. Ctrl+T, Ctrl+W, Ctrl+L and
     // every other browser shortcut fall through untouched.
     if (event.ctrlKey || event.metaKey) {
-        if (key === 'Enter') return fire('open-new')
+        if (key === 'Enter') return fire('open-background')
         if (key === 'z' || key === 'Z') return fire('undo')
         return ignored()
     }

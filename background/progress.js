@@ -11,7 +11,7 @@
  */
 
 import { canonicalizeUrl } from '../modules/domain/url.js'
-import { touchProgress } from '../modules/domain/item.js'
+import { STATUS, applyStatus, touchProgress } from '../modules/domain/item.js'
 import { STORE, withTx } from '../modules/storage/db.js'
 import { getSettings } from '../modules/storage/settings.js'
 import { normalizeOrigin, stopCollection, syncRegistrations } from '../modules/permissions.js'
@@ -172,8 +172,30 @@ async function enqueueUpsert (ctx, id, now) {
 }
 
 /**
+ * Auto-archive is off by default, and it is about reading, not watching: an
+ * inbox record moves to the archive once its scroll position reaches the
+ * threshold. Video progress never triggers it.
+ * @param {any} item
+ * @param {import('../modules/storage/settings.js').Settings} settings
+ * @returns {boolean}
+ */
+export function shouldAutoArchive (item, settings) {
+    if (settings?.autoArchive !== true) return false
+    if (item?.status !== STATUS.INBOX) return false
+
+    const ratio = item?.progress?.scroll?.ratio
+    if (!Number.isFinite(ratio)) return false
+
+    const threshold = Number(settings?.autoArchiveThreshold)
+    if (!Number.isFinite(threshold)) return false
+
+    return ratio * 100 >= threshold
+}
+
+/**
  * Write a snapshot into the record behind the page. Only the `progress` group
- * changes: the status, the metadata and their versions stay as they were.
+ * changes; the status and the metadata stay as they were unless auto-archive
+ * is on and the reading position crossed its threshold.
  * @param {any} payload
  * @param {any} sender
  * @returns {Promise<any>}
@@ -211,9 +233,13 @@ export async function updateProgress (payload, sender) {
             }
 
             const next = touchProgress(existing, progress, { now })
-            await items.put(next)
+            const archived = shouldAutoArchive(next, settings)
+            const written = archived
+                ? applyStatus(next, STATUS.ARCHIVED, { now })
+                : next
+            await items.put(written)
             await enqueueUpsert(ctx, next.id, now)
-            return { ok: /** @type {const} */ (true), saved: true, item: next }
+            return { ok: /** @type {const} */ (true), saved: true, archived, item: written }
         })
 
         if (result.saved) {
@@ -226,7 +252,9 @@ export async function updateProgress (payload, sender) {
 
         return {
             ok: true,
-            data: result.saved ? { saved: true } : { saved: false, reason: result.reason },
+            data: result.saved
+                ? { saved: true, archived: result.archived === true }
+                : { saved: false, reason: result.reason },
         }
     } catch (error) {
         return failure('storage', /** @type {any} */ (error)?.message || 'The progress could not be stored')
