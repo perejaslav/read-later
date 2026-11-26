@@ -10,39 +10,18 @@
  * and `chrome.storage`, and every handler reads it again.
  */
 
-import { ensureAlarms, handleAlarm } from './alarms.js'
-import { refreshBadge } from './badge.js'
-import { handleCommand, reportShortcutAvailability } from './commands.js'
+import { handleAlarm } from './alarms.js'
+import { handleCommand } from './commands.js'
 import { createHandlers } from './handlers.js'
-import { ensureMenus, handleMenuClick } from './menus.js'
+import { registerLifecycle } from './lifecycle.js'
+import { handleMenuClick } from './menus.js'
 import { progressHandlers } from './progress.js'
 import { handleMessage, registerHandlers } from './rpc.js'
 import './sync.js'
 
 registerHandlers(createHandlers())
 registerHandlers(progressHandlers())
-
-/**
- * Menus, alarms, the badge and the shortcut report. Each step is independent:
- * a missing toolbar or a taken shortcut must not stop the rest.
- * @returns {Promise<void>}
- */
-async function start () {
-    const steps = [
-        ensureMenus,
-        ensureAlarms,
-        reportShortcutAvailability,
-        refreshBadge,
-    ]
-
-    for (const step of steps) {
-        try {
-            await step()
-        } catch (error) {
-            console.warn('Read Later: startup step failed', error)
-        }
-    }
-}
+registerLifecycle()
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || typeof message !== 'object' || typeof message.type !== 'string') {
@@ -59,14 +38,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     )
 
     return true
-})
-
-chrome.runtime.onInstalled.addListener(() => {
-    start()
-})
-
-chrome.runtime.onStartup.addListener(() => {
-    start()
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
