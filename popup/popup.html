@@ -10,16 +10,68 @@
 </head>
 
 <body>
-<main aria-label="Reading list" aria-busy="true">
-    <ul id="reading-list"></ul>
-    <p class="empty-state">
-        <strong>Nothing to read later</strong>
-        Right-click a page or link and choose <em>Save to Read Later</em>.
-    </p>
-</main>
-<footer>
-    <ul id="status-bar"></ul>
-</footer>
+<div class="rl-popup">
+    <header class="rl-header">
+        <div class="rl-header-top">
+            <h1 class="rl-title" data-i18n="popup_title">Read Later</h1>
+            <span id="queue-count" class="rl-counter" role="status" aria-live="polite"></span>
+            <button id="save-page" class="rl-button rl-button--primary" type="button"
+                data-i18n="popup_save_current" data-i18n-aria-label="popup_save_current">Save current page</button>
+        </div>
+        <div class="rl-search">
+            <input id="search" class="rl-search-input" type="search" autocomplete="off" spellcheck="false"
+                data-i18n-placeholder="popup_search_placeholder"
+                data-i18n-aria-label="popup_search_placeholder" placeholder="Search the queue">
+        </div>
+    </header>
+
+    <div class="rl-filters" id="filters">
+        <button class="rl-filter" type="button" data-filter="all" aria-pressed="true"
+            data-i18n="popup_filter_all" data-i18n-aria-label="popup_filter_all">All</button>
+        <button class="rl-filter" type="button" data-filter="unread" aria-pressed="false"
+            data-i18n="popup_filter_unread" data-i18n-aria-label="popup_filter_unread">Unread</button>
+        <button class="rl-filter" type="button" data-filter="in-progress" aria-pressed="false"
+            data-i18n="popup_filter_in_progress" data-i18n-aria-label="popup_filter_in_progress">In progress</button>
+        <button class="rl-filter" type="button" data-filter="video" aria-pressed="false"
+            data-i18n="popup_filter_video" data-i18n-aria-label="popup_filter_video">Video</button>
+    </div>
+
+    <div id="error" class="rl-error" role="alert" hidden>
+        <p id="error-text" class="rl-error-text"></p>
+        <p id="error-hint" class="rl-error-hint" hidden></p>
+        <button id="error-dismiss" class="rl-error-dismiss" type="button"
+            data-i18n="common_dismiss" data-i18n-aria-label="common_dismiss">Dismiss</button>
+    </div>
+
+    <main class="rl-main" aria-busy="false">
+        <ul id="list" class="rl-list" role="listbox" tabindex="0"
+            data-i18n-aria-label="popup_title" aria-label="Read Later"></ul>
+
+        <div id="empty" class="rl-empty" role="status" hidden>
+            <p id="empty-title" class="rl-empty-title"></p>
+            <p id="empty-hint" class="rl-empty-hint"></p>
+            <button id="reset-filters" class="rl-button" type="button" hidden
+                data-i18n="common_reset_filters">Reset filters</button>
+        </div>
+
+        <button id="load-more" class="rl-more" type="button" hidden data-i18n="common_more">More</button>
+    </main>
+
+    <div id="toast-region" class="rl-toast-region"></div>
+
+    <footer class="rl-footer">
+        <button id="open-archive" class="rl-footer-link" type="button"
+            data-i18n="popup_footer_archive" data-i18n-aria-label="popup_footer_archive">Archive</button>
+        <button id="open-options" class="rl-footer-link" type="button"
+            data-i18n="popup_footer_settings" data-i18n-aria-label="popup_footer_settings">Settings</button>
+        <button id="open-help" class="rl-footer-link" type="button"
+            data-i18n="popup_footer_help" data-i18n-aria-label="popup_footer_help">Help</button>
+        <span id="sync-status" class="rl-sync" role="status">
+            <span id="sync-dot" class="rl-sync-dot"></span>
+            <span id="sync-text" class="rl-sync-text"></span>
+        </span>
+    </footer>
+</div>
 </body>
 
 </html>
