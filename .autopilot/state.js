@@ -13,7 +13,7 @@ window.STATE =
   "skillDir": "C:/Users/immor/.agents/skills/autopilot",
   "baseCommit": "7cd566d",
   "startedAt": "2026-11-26T19:47:16+03:00",
-  "updatedAt": "2026-11-26T20:12:12+03:00",
+  "updatedAt": "2026-11-26T20:14:13+03:00",
   "finishedAt": null,
   "stages": [
     {
@@ -36,8 +36,9 @@ window.STATE =
     },
     {
       "id": "spec",
-      "status": "active",
-      "startedAt": "2026-11-26T19:51:32+03:00"
+      "status": "done",
+      "startedAt": "2026-11-26T19:51:32+03:00",
+      "finishedAt": "2026-11-26T20:14:12+03:00"
     },
     {
       "id": "plan",
@@ -48,7 +49,8 @@ window.STATE =
     },
     {
       "id": "build",
-      "status": "pending"
+      "status": "active",
+      "startedAt": "2026-11-26T20:14:12+03:00"
     },
     {
       "id": "review",
@@ -107,9 +109,10 @@ window.STATE =
       ],
       "review": "да — фундамент",
       "model": "сильная",
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "startedAt": "2026-11-26T20:14:13+03:00"
     },
     {
       "id": "02",
@@ -423,9 +426,11 @@ window.STATE =
     "2026-11-26T20:03:23+03:00",
     "2026-11-26T20:03:32+03:00",
     "2026-11-26T20:12:08+03:00",
-    "2026-11-26T20:12:12+03:00"
+    "2026-11-26T20:12:12+03:00",
+    "2026-11-26T20:14:12+03:00",
+    "2026-11-26T20:14:13+03:00"
   ],
-  "rev": 18,
+  "rev": 20,
   "waiting": null,
   "waits": [
     {
@@ -541,6 +546,20 @@ window.STATE =
       "g": "G3",
       "ok": true,
       "problems": 0
+    },
+    {
+      "t": "2026-11-26T20:14:12+03:00",
+      "k": "stage",
+      "id": "build",
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T20:14:13+03:00",
+      "k": "ticket",
+      "ids": [
+        "01"
+      ],
+      "act": "start"
     }
   ],
   "reqList": [
