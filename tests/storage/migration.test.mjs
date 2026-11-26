@@ -8,7 +8,8 @@ globalThis.indexedDB = new IDBFactory()
 globalThis.IDBKeyRange = /** @type {typeof globalThis.IDBKeyRange} */ (/** @type {unknown} */ (IDBKeyRange))
 
 const { DB_NAME, STORE, closeDb, openDb, withTx } = await import('../../modules/storage/db.js')
-const { runMigrations, MIGRATION_LOG_KEY } = await import('../../modules/storage/migration.js')
+const repository = await import('../../modules/storage/repository.js')
+const { runMigrations, MIGRATION_LOG_KEY, MIGRATION_STATE_KEY } = await import('../../modules/storage/migration.js')
 
 const NOW = 1764000000000
 
@@ -194,6 +195,28 @@ describe('runMigrations', () => {
         expect(fake.dump('sync')).toEqual({})
         expect(fake.dump('local')['saved:https://example.com/overflow']).toBeUndefined()
         expect(fake.dump('local')['rl:migration:state'].status).toBe('done')
+    })
+
+    test('a resumed run does not overwrite a record the user edited in between', async () => {
+        await runMigrations({ now: NOW, deviceId: 'dev' })
+        const item = (await dump(STORE.ITEMS)).find(entry => entry.url === 'https://example.com/active')
+        await repository.updateItem(item.id, { title: 'Edited by the user', pinned: true }, { now: NOW + 1000, deviceId: 'dev' })
+
+        // The worker died after writing records: the journal says failed and
+        // still points at the backup taken before the edit.
+        const state = fake.dump('local')[MIGRATION_STATE_KEY]
+        await fake.chrome.storage.local.set({
+            [MIGRATION_STATE_KEY]: { ...state, status: 'failed' },
+        })
+
+        const again = await runMigrations({ now: NOW + 2000, deviceId: 'dev' })
+
+        expect(again.ok).toBe(true)
+        expect(again.report.alreadyDone).toBe(false)
+        const stored = await repository.getItem(item.id)
+        expect(stored.item.title).toBe('Edited by the user')
+        expect(stored.item.pinned).toBe(true)
+        expect((await dump(STORE.ITEMS))).toHaveLength(4)
     })
 
     test('does nothing when there is no legacy data and still marks itself done', async () => {

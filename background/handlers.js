@@ -265,6 +265,7 @@ async function listQuery (payload) {
         date: query.date,
         sort: query.sort,
         dir: query.dir,
+        locale: typeof query.locale === 'string' ? query.locale : '',
         offset: Number.isInteger(query.offset) ? query.offset : 0,
         limit: Number.isInteger(query.limit) ? query.limit : undefined,
         now: Date.now(),
@@ -335,8 +336,7 @@ async function purgeTrash (payload) {
     if (!isObject(payload) || payload.confirm !== true) {
         return failure('confirm-required', await localizedText('archive_clear_trash_confirm'))
     }
-    const settings = (await getSettings()).settings
-    const result = await repository.purgeExpired({ trashDays: settings.trashDays })
+    const result = await repository.emptyTrash()
     if (!result.ok) return fromFailure(result)
 
     await afterWrite('trashed')

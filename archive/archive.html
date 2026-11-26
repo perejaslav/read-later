@@ -11,7 +11,7 @@
 <body>
 <header class="rl-archive-header">
     <a class="rl-brand" href="archive.html#inbox">
-        <img src="../icons/logo-orange48x48.png" alt="">
+        <img src="../icons/rl-48.png" alt="">
         <span>Read Later</span>
     </a>
 
@@ -46,6 +46,8 @@
         </div>
 
         <span id="count" class="rl-count" aria-live="polite"></span>
+        <button id="clearTrash" class="rl-reset rl-danger" type="button" hidden
+                data-i18n="archive_clear_trash">Empty the trash</button>
     </div>
 
     <div class="rl-filters">
@@ -90,7 +92,8 @@
                 data-i18n="common_reset_filters">Reset filters</button>
     </div>
 
-    <div id="bulkBar" class="rl-bulk" role="region" aria-label="Bulk actions" hidden>
+    <div id="bulkBar" class="rl-bulk" role="region" aria-label="Bulk actions"
+         data-i18n-aria-label="archive_bulk_actions" hidden>
         <span id="bulkCount" class="rl-bulk-count" aria-live="polite"></span>
         <div id="bulkActions" class="rl-bulk-actions">
             <button type="button" data-bulk="archive" data-i18n="archive_bulk_archive">Archive</button>

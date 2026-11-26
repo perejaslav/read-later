@@ -60,8 +60,10 @@ export async function start () {
 }
 
 /**
- * Register the two events that start the worker's work. Called at the top
- * level of `background.js`, so a waking worker finds them already in place.
+ * Register the two events that start the worker's work and run the same steps
+ * for the current wake-up. Called at the top level of `background.js`, so a
+ * worker killed in the middle of a migration finishes it the next time any
+ * event wakes it, not only after a browser restart.
  * @returns {void}
  */
 export function registerLifecycle () {
@@ -72,4 +74,6 @@ export function registerLifecycle () {
     chrome.runtime.onStartup.addListener(() => {
         start()
     })
+
+    start()
 }

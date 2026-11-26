@@ -12,7 +12,7 @@
 // this fixture cannot change the installed extension or its saved pages.
 const calls = []
 const page = { url: 'https://example.com/test', title: 'Saved article', date: 1,
-    scroll: { top: 0 }, video: {}, favIconUrl: '/icons/logo-orange48x48.png' }
+    scroll: { top: 0 }, video: {}, favIconUrl: '/icons/rl-48.png' }
 const area = data => ({ get(key, callback) {
     callback(key == null ? data : (key in data ? { [key]: data[key] } : {}))
 } })

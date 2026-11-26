@@ -213,6 +213,20 @@ describe('setStatus', () => {
         const missing = await repository.setStatus('missing', 'archived', { now: NOW + 10, deviceId: 'dev' })
         expect(missing).toEqual({ ok: false, code: 'not-found', message: 'No record missing' })
     })
+
+    test('trashing an already trashed record adds no second undo snapshot', async () => {
+        const saved = await repository.savePage({ url: 'https://example.com/repeat', now: NOW, deviceId: 'dev' })
+        await repository.setStatus(saved.item.id, 'trashed', { now: NOW + 10, deviceId: 'dev' })
+        const first = await dump(STORE.UNDO)
+
+        const again = await repository.setStatus(saved.item.id, 'trashed', { now: NOW + 20, deviceId: 'dev' })
+
+        expect(again.ok).toBe(true)
+        expect(again.undo).toBeUndefined()
+        const second = await dump(STORE.UNDO)
+        expect(second).toHaveLength(first.length)
+        expect(second[0].at).toBe(NOW + 10)
+    })
 })
 
 describe('stats', () => {
@@ -233,8 +247,7 @@ describe('stats', () => {
 })
 
 describe('deleteForever', () => {
-    test('removes the record, writes a marker with the next generation and queues the deletion', async () => {
-        const saved = await repository.savePage({ url: 'https://example.com/gone', now: NOW, deviceId: 'dev' })
+    test('removes the record, writes a marker with the next generation and queues the deletion', async () => {        const saved = await repository.savePage({ url: 'https://example.com/gone', now: NOW, deviceId: 'dev' })
         const result = await repository.deleteForever([saved.item.id], { now: NOW + 100, deviceId: 'dev' })
 
         expect(result).toEqual({ ok: true, deleted: 1 })
@@ -261,6 +274,26 @@ describe('deleteForever', () => {
         expect(again.ok).toBe(true)
         expect(again.item.generation).toBeGreaterThan(markers[0].generation)
         expect(again.item.id).toBe(saved.item.id)
+    })
+})
+
+describe('emptyTrash', () => {
+    test('deletes every trashed record regardless of age and keeps the rest', async () => {
+        const old = await repository.savePage({ url: 'https://example.com/old', now: NOW, deviceId: 'dev' })
+        const fresh = await repository.savePage({ url: 'https://example.com/fresh', now: NOW, deviceId: 'dev' })
+        const archived = await repository.savePage({ url: 'https://example.com/kept', now: NOW, deviceId: 'dev' })
+        await repository.setStatus(old.item.id, 'trashed', { now: NOW + 10, deviceId: 'dev' })
+        await repository.setStatus(fresh.item.id, 'trashed', { now: NOW + DAY * 29, deviceId: 'dev' })
+        await repository.setStatus(archived.item.id, 'archived', { now: NOW + 10, deviceId: 'dev' })
+
+        const result = await repository.emptyTrash({ now: NOW + DAY * 30 })
+
+        expect(result).toEqual({ ok: true, deleted: 2 })
+        const left = await dump(STORE.ITEMS)
+        expect(left.map(item => item.url)).toEqual(['https://example.com/kept'])
+        const markers = await dump(STORE.TOMBSTONES)
+        expect(markers.map(marker => marker.id).sort()).toEqual([old.item.id, fresh.item.id].sort())
+        expect((await dump(STORE.OUTBOX)).filter(job => job.kind === 'delete')).toHaveLength(2)
     })
 })
 

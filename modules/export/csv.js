@@ -8,8 +8,8 @@ import { progressPercent } from '../domain/item.js'
  * commas and line breaks are quoted the usual CSV way.
  */
 
-/** A value that a spreadsheet would otherwise evaluate. */
-const FORMULA_START = /^[=+\-@]/
+/** A value that a spreadsheet would otherwise evaluate, even after spaces or tabs. */
+const FORMULA_START = /^[ \t]*[=+\-@]/
 
 /**
  * @param {unknown} value

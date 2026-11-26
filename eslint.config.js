@@ -5,7 +5,6 @@ export default [
             'node_modules/**',
             '.autopilot/**',
             'test-data/**',
-            'modules/libraries/**',
             '*.zip',
         ],
     },
@@ -95,13 +94,8 @@ export default [
         // style until their own task rewrites them; new code in this project
         // follows the rules above.
         files: [
-            'modules/prototypes/**',
-            'modules/chrome/**',
-            'modules/localStore/**',
             'archive/archive.js',
             'options/options.js',
-            'options/importValidation.test.mjs',
-            'popup/reading-list/readingList.js',
         ],
         rules: {
             'prefer-const': 'off',

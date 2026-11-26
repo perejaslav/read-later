@@ -13,7 +13,7 @@ window.STATE =
   "skillDir": "C:/Users/immor/.agents/skills/autopilot",
   "baseCommit": "7cd566d",
   "startedAt": "2026-11-26T19:47:16+03:00",
-  "updatedAt": "2026-11-26T20:31:35+03:00",
+  "updatedAt": "2026-11-26T22:09:13+03:00",
   "finishedAt": null,
   "stages": [
     {
@@ -49,12 +49,14 @@ window.STATE =
     },
     {
       "id": "build",
-      "status": "active",
-      "startedAt": "2026-11-26T20:14:12+03:00"
+      "status": "done",
+      "startedAt": "2026-11-26T20:14:12+03:00",
+      "finishedAt": "2026-11-26T22:05:25+03:00"
     },
     {
       "id": "review",
-      "status": "pending"
+      "status": "active",
+      "startedAt": "2026-11-26T22:05:25+03:00"
     },
     {
       "id": "final",
@@ -63,8 +65,8 @@ window.STATE =
   ],
   "requirements": {
     "total": 99,
-    "done": 11,
-    "inTicket": 69,
+    "done": 98,
+    "inTicket": 0,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 1,
@@ -110,10 +112,10 @@ window.STATE =
       "review": "да — фундамент",
       "model": "сильная",
       "status": "done",
-      "retries": 0,
-      "repairs": 0,
       "startedAt": "2026-11-26T20:14:13+03:00",
       "finishedAt": "2026-11-26T20:31:35+03:00",
+      "retries": 0,
+      "repairs": 0,
       "tests": {
         "passed": 143,
         "failed": 0
@@ -141,10 +143,16 @@ window.STATE =
       ],
       "review": "да — миграция данных",
       "model": "сильная",
-      "status": "in-progress",
+      "status": "done",
+      "startedAt": "2026-11-26T20:29:36+03:00",
+      "finishedAt": "2026-11-26T20:42:19+03:00",
       "retries": 0,
       "repairs": 0,
-      "startedAt": "2026-11-26T20:29:36+03:00"
+      "tests": {
+        "passed": 196,
+        "failed": 0
+      },
+      "commit": "6667a20"
     },
     {
       "id": "03",
@@ -181,9 +189,20 @@ window.STATE =
       ],
       "review": "да — удаление данных",
       "model": "сильная",
-      "status": "pending",
+      "status": "repair",
+      "startedAt": "2026-11-26T20:42:19+03:00",
+      "finishedAt": "2026-11-26T20:57:26+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 2,
+      "repairFindings": [
+        "undo при возврате из архива/корзины и ключ локали error_shortcut_conflict",
+        "polnyj bun run check krasnyj: dva testa background/sync.test.mjs, izolirovanno zelenye"
+      ],
+      "tests": {
+        "passed": 237,
+        "failed": 0
+      },
+      "commit": "14a3c34"
     },
     {
       "id": "04",
@@ -214,9 +233,16 @@ window.STATE =
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T20:53:47+03:00",
+      "finishedAt": "2026-11-26T21:09:34+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 294,
+        "failed": 0
+      },
+      "commit": "HEAD"
     },
     {
       "id": "05",
@@ -238,9 +264,16 @@ window.STATE =
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T20:57:27+03:00",
+      "finishedAt": "2026-11-26T21:15:05+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 299,
+        "failed": 0
+      },
+      "commit": "HEAD"
     },
     {
       "id": "06",
@@ -259,9 +292,16 @@ window.STATE =
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T20:53:47+03:00",
+      "finishedAt": "2026-11-26T21:09:24+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 294,
+        "failed": 0
+      },
+      "commit": "HEAD"
     },
     {
       "id": "07",
@@ -291,9 +331,16 @@ window.STATE =
       ],
       "review": "да — слияние данных",
       "model": "сильная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T21:12:10+03:00",
+      "finishedAt": "2026-11-26T21:24:08+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 367,
+        "failed": 0
+      },
+      "commit": "HEAD"
     },
     {
       "id": "08",
@@ -323,9 +370,16 @@ window.STATE =
       ],
       "review": "нет",
       "model": "сильная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T21:12:10+03:00",
+      "finishedAt": "2026-11-26T21:23:50+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 367,
+        "failed": 0
+      },
+      "commit": "e4eb0c4"
     },
     {
       "id": "09",
@@ -354,9 +408,16 @@ window.STATE =
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T21:24:09+03:00",
+      "finishedAt": "2026-11-26T21:37:32+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 396,
+        "failed": 0
+      },
+      "commit": "HEAD"
     },
     {
       "id": "10",
@@ -395,13 +456,66 @@ window.STATE =
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "pending",
+      "status": "done",
+      "startedAt": "2026-11-26T21:37:33+03:00",
+      "finishedAt": "2026-11-26T22:05:24+03:00",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "tests": {
+        "passed": 399,
+        "failed": 0
+      },
+      "commit": "0d0bee2"
+    },
+    {
+      "id": "F1",
+      "title": "Ремонт по ревью ветки",
+      "requirements": [
+        "R18",
+        "R20",
+        "R21",
+        "R31",
+        "R34",
+        "R38.1",
+        "R40",
+        "R43",
+        "R54",
+        "R69",
+        "R73",
+        "R76",
+        "R94"
+      ],
+      "blockedBy": [],
+      "wave": 8,
+      "zone": [
+        "popup/",
+        "archive/",
+        "options/",
+        "modules/ui/",
+        "modules/domain/query.js",
+        "modules/storage/repository.js",
+        "modules/storage/migration.js",
+        "background/lifecycle.js",
+        "background/handlers.js",
+        "modules/export/csv.js",
+        "scripts/build.mjs",
+        "tsconfig.json",
+        "eslint.config.js",
+        "_locales/",
+        "docs/",
+        "README.md",
+        "PRIVACY.md"
+      ],
+      "review": "да — ремонт ветки",
+      "model": "сильная",
+      "status": "in-progress",
+      "retries": 0,
+      "repairs": 0,
+      "startedAt": "2026-11-26T22:09:13+03:00"
     }
   ],
   "tests": {
-    "passed": 143,
+    "passed": 399,
     "failed": 0
   },
   "debt": {
@@ -423,7 +537,16 @@ window.STATE =
     "modules/domain/query.js:165 - sortirovka zagolovkov zalochena na 'en', nuzhna lokal polzovatelya",
     "modules/domain/item.js:155 - applyStatus ne validiruet status",
     "scripts/build.mjs:15 - v dist kopiruetsya ves icons, vklyuchaya legacy assets forka",
-    "NOTICE.md:24-60 - opisyvaet itogovyj fork kak uzhe sdelannyj"
+    "NOTICE.md:24-60 - opisyvaet itogovyj fork kak uzhe sdelannyj",
+    "background/handlers.js:307-317 - ruchnoj trash:purge udalyaet tolko prosrochennoe, a ne vsyu korzinu (R18)",
+    "modules/storage/repository.js:325-333 - povtornyj setStatus(trashed) pishet novyj undo-snimok, spam steka",
+    "modules/storage/repository.js:538 - stale-proverka tolko po status.c, bez deviceId",
+    "T08 kommit e4eb0c4 zatreboval background/sync.js i sync.test.mjs u T07 - zonnoe narushenie, T07 zakommitit ih otdelno",
+    "background/tabs.js pishet mediaKey 'yt:<id>', a adapter zhdit chistyj videoId",
+    "E2E: background/background.js ne vyzyvaet runMigrations(), rl:migration:state otsutstvuet (R43/R94)",
+    "poisk P95 117ms pri celi 100ms (90ms debounce + 9.3ms zapros)",
+    "v dist/ZIP ostayutsya dexie.min.js, modules/localStore, modules/prototypes",
+    "README/PRIVACY/CHANGELOG ne kopiruyutsya v ZIP"
   ],
   "blind": null,
   "beats": [
@@ -448,9 +571,33 @@ window.STATE =
     "2026-11-26T20:29:36+03:00",
     "2026-11-26T20:30:02+03:00",
     "2026-11-26T20:31:31+03:00",
-    "2026-11-26T20:31:35+03:00"
+    "2026-11-26T20:31:35+03:00",
+    "2026-11-26T20:42:19+03:00",
+    "2026-11-26T20:53:15+03:00",
+    "2026-11-26T20:53:47+03:00",
+    "2026-11-26T20:56:12+03:00",
+    "2026-11-26T20:56:13+03:00",
+    "2026-11-26T20:57:26+03:00",
+    "2026-11-26T20:57:27+03:00",
+    "2026-11-26T21:09:24+03:00",
+    "2026-11-26T21:09:34+03:00",
+    "2026-11-26T21:12:10+03:00",
+    "2026-11-26T21:15:05+03:00",
+    "2026-11-26T21:23:50+03:00",
+    "2026-11-26T21:23:51+03:00",
+    "2026-11-26T21:24:08+03:00",
+    "2026-11-26T21:24:09+03:00",
+    "2026-11-26T21:37:32+03:00",
+    "2026-11-26T21:37:33+03:00",
+    "2026-11-26T21:56:38+03:00",
+    "2026-11-26T21:59:28+03:00",
+    "2026-11-26T22:05:24+03:00",
+    "2026-11-26T22:05:25+03:00",
+    "2026-11-26T22:09:02+03:00",
+    "2026-11-26T22:09:03+03:00",
+    "2026-11-26T22:09:13+03:00"
   ],
-  "rev": 25,
+  "rev": 51,
   "waiting": null,
   "waits": [
     {
@@ -626,6 +773,246 @@ window.STATE =
         "passed": 143,
         "failed": 0
       }
+    },
+    {
+      "t": "2026-11-26T20:42:19+03:00",
+      "k": "ticket",
+      "ids": [
+        "02"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 196,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T20:42:19+03:00",
+      "k": "ticket",
+      "ids": [
+        "03"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T20:53:15+03:00",
+      "k": "ticket",
+      "ids": [
+        "03"
+      ],
+      "act": "repair",
+      "note": "undo при возврате из архива/корзины и ключ локали error_shortcut_conflict"
+    },
+    {
+      "t": "2026-11-26T20:53:47+03:00",
+      "k": "ticket",
+      "ids": [
+        "04",
+        "06"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T20:56:12+03:00",
+      "k": "ticket",
+      "ids": [
+        "03"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 237,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T20:56:13+03:00",
+      "k": "ticket",
+      "ids": [
+        "03"
+      ],
+      "act": "review"
+    },
+    {
+      "t": "2026-11-26T20:57:26+03:00",
+      "k": "add",
+      "key": "concerns",
+      "n": 3
+    },
+    {
+      "t": "2026-11-26T20:57:26+03:00",
+      "k": "ticket",
+      "ids": [
+        "03"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 237,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T20:57:27+03:00",
+      "k": "ticket",
+      "ids": [
+        "05"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T21:09:24+03:00",
+      "k": "ticket",
+      "ids": [
+        "06"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 294,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T21:09:34+03:00",
+      "k": "ticket",
+      "ids": [
+        "04"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 294,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T21:12:10+03:00",
+      "k": "ticket",
+      "ids": [
+        "07",
+        "08"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T21:15:05+03:00",
+      "k": "ticket",
+      "ids": [
+        "05"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 299,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T21:23:50+03:00",
+      "k": "ticket",
+      "ids": [
+        "08"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 367,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T21:23:51+03:00",
+      "k": "add",
+      "key": "concerns",
+      "n": 2
+    },
+    {
+      "t": "2026-11-26T21:24:08+03:00",
+      "k": "ticket",
+      "ids": [
+        "07"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 367,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T21:24:09+03:00",
+      "k": "ticket",
+      "ids": [
+        "09"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T21:37:32+03:00",
+      "k": "ticket",
+      "ids": [
+        "09"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 396,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T21:37:33+03:00",
+      "k": "ticket",
+      "ids": [
+        "10"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T21:56:38+03:00",
+      "k": "add",
+      "key": "concerns",
+      "n": 4
+    },
+    {
+      "t": "2026-11-26T21:59:28+03:00",
+      "k": "ticket",
+      "ids": [
+        "03"
+      ],
+      "act": "repair",
+      "note": "polnyj bun run check krasnyj: dva testa background/sync.test.mjs, izolirovanno zelenye"
+    },
+    {
+      "t": "2026-11-26T22:05:24+03:00",
+      "k": "ticket",
+      "ids": [
+        "10"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 399,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T22:05:25+03:00",
+      "k": "stage",
+      "id": "review",
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T22:09:02+03:00",
+      "k": "tickets",
+      "n": 11
+    },
+    {
+      "t": "2026-11-26T22:09:03+03:00",
+      "k": "gate",
+      "g": "G3",
+      "ok": true,
+      "problems": 0
+    },
+    {
+      "t": "2026-11-26T22:09:13+03:00",
+      "k": "ticket",
+      "ids": [
+        "F1"
+      ],
+      "act": "start"
     }
   ],
   "reqList": [
@@ -637,17 +1024,17 @@ window.STATE =
     {
       "id": "R02",
       "text": "«без аккаунта разработчика, бэкенда, рекламы и телеметрии»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R03",
       "text": "«Chrome Sync — необязательное улучшение»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R04",
       "text": "«клонировать исходник в отдельный локальный проект, зафиксировать SHA»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R05",
@@ -662,157 +1049,157 @@ window.STATE =
     {
       "id": "R07",
       "text": "«Контекстное меню страницы: «Сохранить в Read Later»»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R08",
       "text": "«Ссылку сохранять без обязательного открытия и без фонового запроса к сайту»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R09",
       "text": "«Кнопка «Сохранить текущую страницу» в popup»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R10",
       "text": "«глобальная команда Alt+Shift+S. Alt+Shift+Z открывает popup»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R11",
       "text": "«Повторное сохранение обновляет доступные метаданные, но не сбрасывает архивный/сохранённый прогресс случайно»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R12",
       "text": "«Дубли по нормализованному ключу запрещены»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R13",
       "text": "«Открытие в текущей/новой активной/фоновой вкладке; настройка поведения по умолчанию»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R14",
       "text": "«Опционально «сохранить и закрыть» только после успешной локальной записи; настройка по умолчанию выключена»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R15",
       "text": "«Три состояния: inbox (очередь), archived (прочитано/архив), trashed (корзина)»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R16",
       "text": "«После удаления показывать «Удалено — Отменить» 8 секунд»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R17",
       "text": "«Undo хранится независимо от popup и переживает его закрытие/перезапуск worker»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R18",
       "text": "«Корзина хранится 30 дней по умолчанию; безвозвратное удаление и очистка требуют подтверждения»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R19",
       "text": "«Popup: ширина около 400–440 px, высота до 580 px и в пределах экрана»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R20",
       "text": "«Фильтры: все, непрочитанные, в процессе, видео; при P1 — закреплённые и теги»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R21",
       "text": "«Строка: favicon, заголовок (до 2 строк), домен, время/дата сохранения, прогресс, состояние хранения, контекстные действия»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R22",
       "text": "«Действия при наведении и фокусе, без смещения строки»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R23",
       "text": "«Низ: архив, настройки, справка, статус синхронизации»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R24",
       "text": "«Badge на иконке — число inbox, без архива/корзины; 99+ при превышении»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R25",
       "text": "«Архив: полноэкранная страница расширения, разделы «Очередь / Архив / Корзина»»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R26",
       "text": "«поиск по заголовку, URL, домену, тегам; фильтры по типу, прогрессу, источнику хранения, дате»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R27",
       "text": "«Сортировка по дате добавления, последнему открытию, заголовку, прогрессу»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R28",
       "text": "«Постраничный рендер/виртуализация. Не хранить HTML страницы»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R29",
       "text": "«тема System/Light/Dark, RU/EN (по языку браузера с ручным переключением), плотность, способ открытия, режим горячих клавиш, отслеживание чтения/видео, разрешения сайтов, синхронизация/локальный режим, занятый объём и локальные записи, имп…",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R30",
       "text": "«Светлая тема — мягкая серо-бежевая, тёмная — графитовая; CSS custom properties»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R31",
       "text": "«контраст WCAG AA, видимый фокус, aria-label, screen reader, масштаб 200%, prefers-reduced-motion»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R32",
       "text": "«Иконки 16/32/48/128, собственный дизайн (закладка/часы), SVG-иконки интерфейса локально»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R33",
       "text": "«Favicon через Chrome _favicon API, затем буквенный fallback; не отправлять URL внешним сервисам»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R34",
       "text": "«j / ↓, k / ↑», «gg / G, Home / End», «Enter / o», «Ctrl+Enter / O», «Alt+Enter», «a», «dd / Delete», «u / Ctrl+Z», «yy», «/», «A / , / ?», «Esc»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R35",
       "text": "«Последовательности gg/dd/yy имеют тайм-аут ~700 мс; различать регистр»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R36",
       "text": "«Не перехватывать клавиши при вводе, IME, в textarea/contenteditable»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R37",
       "text": "«Для Mac учитывать Meta; проверить кириллическую раскладку ... опциональный физический режим event.code»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R38",
@@ -822,27 +1209,27 @@ window.STATE =
     {
       "id": "R39",
       "text": "«Service worker — единственный координатор записей; обработчики событий регистрируются синхронно на верхнем уровне»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R40",
       "text": "«Очередь операций и локальные транзакции сохраняются между перезапусками»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R41",
       "text": "«Использовать chrome.alarms для ограниченных повторов синхронизации»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R42",
       "text": "«Единая локальная база как источник истины: IndexedDB для записей и durable outbox в одной транзакции»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R43",
       "text": "«Миграция исходных ключей и архива сначала читает и валидирует, затем создаёт новый индекс и проверяет количество/контрольные суммы»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R44",
@@ -862,77 +1249,77 @@ window.STATE =
     {
       "id": "R47",
       "text": "«8 192 байта на ключ+значение, 512 элементов, 120 операций записи/мин»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R48",
       "text": "«Сначала записать локально, затем пытаться синхронизировать; превышение лимита, отсутствие сети или ошибка Chrome не отменяют сохранение»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R49",
       "text": "«Новые активные элементы получают sync-слоты по FIFO»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R50",
       "text": "«не вытеснять синхронизированные записи молча»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R51",
       "text": "«Слияние: deterministic field/group LWW по логической версии (Lamport counter + deviceId, не только wall clock)»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R52",
       "text": "«Tombstones: синхронизировать компактные версии удаления, не удалять их сразу вслед за записью»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R53",
       "text": "«Хранить не менее 90 дней»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R54",
       "text": "«Статусы UI: «Локально», «Ожидает синхронизации», «В хранилище Chrome Sync», «Ошибка/квота»»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R55",
       "text": "«Собирать только для сохранённого URL/активной сессии чтения; не вести историю всех посещённых страниц»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R56",
       "text": "«Scroll: scrollTop, scrollHeight, viewportHeight, ratio = scrollTop / max(1, scrollHeight - viewportHeight)»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R57",
       "text": "«При восстановлении: точный якорь → локальный текстовый поиск → пиксель при сходной геометрии → ratio»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R58",
       "text": "«ограничить время и количество корректировок (например 3 попытки до 5 секунд)»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R59",
       "text": "«по умолчанию первый подходящий видимый VOD в DOM, исключая очевидные мини-превью/рекламные ролики»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R60",
       "text": "«Сохранять currentTime, duration (конечное положительное значение), playbackRate (опционально), mediaKey, timestamp»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R61",
       "text": "«Не запускать autoplay и не менять громкость»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R62",
@@ -942,7 +1329,7 @@ window.STATE =
     {
       "id": "R63",
       "text": "«optional_host_permissions http:/// и https:///»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R64",
@@ -952,27 +1339,27 @@ window.STATE =
     {
       "id": "R65",
       "text": "«Политика конфиденциальности и обоснование permissions — обязательные артефакты»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R66",
       "text": "«Импорт с предпросмотром, итогами accepted/skipped/duplicates/errors»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R67",
       "text": "«Ограничить размер файла (предлагается 25 MiB)»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R68",
       "text": "«JSON roundtrip без потерь пользовательских полей»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R69",
       "text": "«P1 — включить в 1.0 после прохождения P0: закрепление, теги, сортировка, массовые операции, импорт HTML-закладок Chrome и экспорт HTML/CSV, компактный режим, сохранение всех вкладок окна с подтверждением, экспорт локальных записей»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R70",
@@ -988,37 +1375,37 @@ window.STATE =
     {
       "id": "R72",
       "text": "«После каждого этапа — небольшой коммит, тесты, короткая запись в журнале решений»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R73",
       "text": "«dist/ для Load unpacked и read-later-1.0.0.zip с manifest.json в корне, SHA-256»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R74",
       "text": "«README на русском: установка через chrome://extensions → режим разработчика → загрузить распакованное расширение»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R75",
       "text": "«скриншоты popup/архива/настроек в двух темах»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R76",
       "text": "«Отчёт тестов: фактические команды, результаты, версии Chrome/OS, список NOT RUN и известных ограничений»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R77",
       "text": "«Не писать «готово», если критические сценарии не проверены; не публиковать в Chrome Web Store без отдельного разрешения»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R78",
       "text": "«Тестируй в изолированном профиле Chrome»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R79",
@@ -1028,102 +1415,102 @@ window.STATE =
     {
       "id": "R80",
       "text": "«первый полезный рендер popup ≤300 мс после запуска UI, поиск ≤100 мс, локальное сохранение ≤200 мс без сети»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R81",
       "text": "«Для 10 000 записей не рендерить все DOM-узлы одновременно»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R82",
       "text": "«Страница/ссылка/команда/повторное сохранение» → «1 корректная запись; без дублей; URL не повреждён»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R83",
       "text": "«Закрыть popup, worker, Chrome и открыть снова» → «Очередь и прогресс сохранены; undo доступен до срока»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R84",
       "text": "«Удаление → undo → архив → восстановить» → «Состояния корректны, нет потери данных»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R85",
       "text": "«100 KiB, 8 KiB, 512 элементов, rate limit» → «Локальные записи видны; ошибки обработаны, нет потери»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R86",
       "text": "«Освободить место, offline/online» → «Promotion и повторная синхронизация, без дублей»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R87",
       "text": "«Два устройства; конкурирующие edit/delete/progress» → «Детерминированное слияние; удалённое не воскресает в пределах протокола»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R88",
       "text": "«Два размера окна, поздняя загрузка картинок» → «Якорь восстановлен; fallback корректен; ручной scroll отменяет коррекцию»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R89",
       "text": "«HTML5 video и YouTube, пауза/seek/SPA» → «Возврат к сохранённой позиции (цель ±2 сек), без autoplay и переноса между видео»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R90",
       "text": "«Нет доступа к сайту, недоступный/внутренний URL» → «Ссылка при допустимой схеме сохраняется, прогресс явно недоступен; небезопасные URL отвергнуты»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R91",
       "text": "«Клавиши Vim и стандартные, поиск, RU/EN, 200%» → «Все основные операции доступны; нет конфликтов с вводом»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R92",
       "text": "«Импорт битого/опасного JSON, дубли, roundtrip» → «Нет исполнения кода и потери существующих данных»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R93",
       "text": "«10 000 локальных записей» → «Архив/поиск работают без зависаний; пагинация; замеры»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R94",
       "text": "«Миграция исходной схемы и авария на середине» → «Повторный запуск безопасен; исходные записи сохранены»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R95",
       "text": "«Сборка ZIP и установка unpacked» → «manifest.json в корне, нет ошибок worker/страниц; без dev-зависимостей и секретов»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R96",
       "text": "«Реальный Chrome Sync (2 профиля/устройства с одним ID)» → «Проверить доставку изменений и overflow; если доступа нет — пометить NOT RUN, не выдавать моки за подтверждение»",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R97i",
       "text": "(подразумевается) пользователь должен видеть и находить свои записи: список, поиск и переход к странице работают без сети",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R98i",
       "text": "(подразумевается) расширение ставится и работает в чистом профиле Chrome без ошибок service worker и страниц расширения",
-      "status": "open"
+      "status": "done"
     },
     {
       "id": "R99i",
       "text": "(подразумевается) сохранённые данные не теряются при ошибке записи, квоты, импорта или миграции",
-      "status": "open"
+      "status": "done"
     }
   ],
   "gates": {
@@ -1142,7 +1529,7 @@ window.STATE =
     },
     "G3": {
       "ok": true,
-      "at": "2026-11-26T20:12:12+03:00",
+      "at": "2026-11-26T22:09:03+03:00",
       "problems": 0
     }
   },

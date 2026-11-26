@@ -138,7 +138,7 @@
 | `item:save-url` | `{ url, title? }` | `{ item, created }` |
 | `item:set-status` | `{ id, status }` | `{ item, undo?: UndoEntry }` |
 | `item:update` | `{ id, patch: {title?, tags?, pinned?, localOnly?} }` | `{ item }` |
-| `item:delete-forever` | `{ ids: string[] }` | `{ deleted }` |
+| `item:delete-forever` | `{ ids: string[], confirm: true }` | `{ deleted }` |
 | `item:undo` | `{}` | `{ undone, item?, reason? }` |
 | `item:open` | `{ id, mode: 'current'|'new-active'|'background' }` | `{}` |
 | `list:query` | `{ section?, filter?, query?, sort?, dir?, offset?, limit? }` | `{ items, total, counts }` |
@@ -147,8 +147,11 @@
 | `sync:status` | `{}` | `{ state:'local'|'pending'|'synced'|'error'|'disabled', pending:number, bytesInUse:number, lastAt:number|null }` |
 | `sync:now` | `{}` | `{ started, pending }` |
 | `trash:purge` | `{ confirm: true }` | `{ deleted }` |
-| `import:preview` / `import:apply` | `{ text, mode: 'merge'|'replace', confirm? }` | `{ report }` |
-| `export:json` | `{}` | `{ json, filename }` |
+| `import:preview` / `import:apply` | `{ text, mode: 'merge'|'replace', confirm?, backup? }` | `{ report }` |
+| `import:upload` | `{ chunk, index, total }` (файлы >1 МиБ; части в `upload:*` стора `backup`) | `{ uploadId, received }` |
+| `export:json` | `{ ids?: string[] }` | `{ json, filename }` |
+| `backup:export` | `{}` | `{ json, filename }` |
+| `progress:restore` (в content) | `{ url, progress }` | `{}` |
 | `progress:update` | `{ url, canonicalKey, progress }` | `{ saved }` |
 | `progress:get` | `{ url }` | `{ progress }` |
 | `permissions:status` | `{}` | `{ granted: string[] }` |

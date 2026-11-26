@@ -14,6 +14,7 @@
 import { STATUS, applyStatus, newItem, touchProgress } from '../domain/item.js'
 import { canonicalizeUrl, isCanonicalUrlError } from '../domain/url.js'
 import { STORE, isStorageFailure, withTx } from './db.js'
+import { mergeItem } from './merge.js'
 
 export const MIGRATION_STATE_KEY = 'rl:migration:state'
 export const MIGRATION_LOG_KEY = 'rl:migration:log'
@@ -373,7 +374,11 @@ export async function runMigrations ({ now = Date.now(), deviceId = '' } = {}) {
             const jobs = await ctx.store(STORE.OUTBOX).getAll()
             const byId = new Map(jobs.map(job => [job.id, job]))
             for (const item of items) {
-                await ctx.store(STORE.ITEMS).put(item)
+                // A resumed run may reuse a backup taken before the user edited
+                // a record. Merging keeps the newer local copy instead of
+                // writing the stale dump over it.
+                const existing = await ctx.store(STORE.ITEMS).get(item.id)
+                await ctx.store(STORE.ITEMS).put(existing ? mergeItem(existing, item) : item)
                 await enqueue(ctx, byId, item.id, now)
             }
         })

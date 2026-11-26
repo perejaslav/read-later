@@ -19,9 +19,6 @@
     ],
     "exclude": [
         "node_modules",
-        "dist",
-        "modules/libraries",
-        "modules/chrome",
-        "modules/localStore"
+        "dist"
     ]
 }

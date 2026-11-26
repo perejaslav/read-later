@@ -275,7 +275,8 @@ export async function getItem (id) {
 /**
  * @typedef {import('../domain/query.js').Query & {offset?: number, limit?: number, now?: number,
  *            sort?: import('../domain/query.js').SortField,
- *            dir?: import('../domain/query.js').SortDirection}} ListQuery
+ *            dir?: import('../domain/query.js').SortDirection,
+ *            locale?: string}} ListQuery
  * @typedef {import('../domain/item.js').UndoEntry & {key?: number}} StoredUndoEntry
  */
 
@@ -289,7 +290,7 @@ export async function listItems (query = {}) {
     const now = query.now ?? Date.now()
     return attempt(() => withTx([STORE.ITEMS], 'readonly', async ctx => {
         const all = await ctx.store(STORE.ITEMS).getAll()
-        const filtered = sortItems(filterItems(all, { ...query, now }), query.sort, query.dir)
+        const filtered = sortItems(filterItems(all, { ...query, now }), query.sort, query.dir, query.locale)
         const offset = Number.isInteger(query.offset) && query.offset > 0 ? query.offset : 0
         const items = Number.isInteger(query.limit) && query.limit >= 0
             ? filtered.slice(offset, offset + query.limit)
@@ -320,6 +321,10 @@ export async function setStatus (id, status, { now = Date.now(), deviceId = '' }
         const item = await items.get(id)
         if (!item) return failure('not-found', `No record ${id}`)
 
+        if (item.status === status) {
+            return { ok: /** @type {const} */ (true), item }
+        }
+
         /** @type {StoredUndoEntry|undefined} */
         let undo
         if (status === STATUS.TRASHED) {
@@ -327,10 +332,6 @@ export async function setStatus (id, status, { now = Date.now(), deviceId = '' }
             const key = await ctx.store(STORE.UNDO).add(entry)
             undo = { ...entry, key }
             await trimUndo(ctx, now)
-        }
-
-        if (item.status === status) {
-            return { ok: /** @type {const} */ (true), item, undo }
         }
 
         const next = applyStatus(item, status, { now, deviceId })
@@ -412,6 +413,41 @@ export async function updateItem (id, patch, { now = Date.now(), deviceId = '' }
 }
 
 /**
+ * Delete the given records inside an open transaction, each with an undo
+ * snapshot and a deletion marker. Returns how many existed.
+ * @param {import('./db.js').TxContext} ctx
+ * @param {string[]} ids
+ * @param {number} now
+ * @returns {Promise<number>}
+ */
+async function deleteRecords (ctx, ids, now) {
+    const items = ctx.store(STORE.ITEMS)
+    const tombstones = ctx.store(STORE.TOMBSTONES)
+    const undo = ctx.store(STORE.UNDO)
+
+    let deleted = 0
+    for (const id of ids) {
+        const item = await items.get(id)
+        if (!item) continue
+
+        await undo.add(undoEntryFor(item, { now, ttlMs: UNDO_TTL_MS }))
+        await tombstones.put({
+            id,
+            generation: item.generation + 1,
+            version: topVersion(item),
+            deletedAt: now,
+            syncState: 'pending',
+        })
+        await items.delete(id)
+        await enqueue(ctx, { kind: 'delete', id, now })
+        deleted += 1
+    }
+
+    await trimUndo(ctx, now)
+    return deleted
+}
+
+/**
  * Delete records for good: the marker remembers the deletion with the next
  * generation, so a later save of the same page is a new record.
  * @param {string[]} ids
@@ -426,29 +462,25 @@ export async function deleteForever (ids, { now = Date.now() } = {}) {
         [STORE.ITEMS, STORE.OUTBOX, STORE.UNDO, STORE.TOMBSTONES],
         'readwrite',
         async ctx => {
-            const items = ctx.store(STORE.ITEMS)
-            const tombstones = ctx.store(STORE.TOMBSTONES)
-            const undo = ctx.store(STORE.UNDO)
+            const deleted = await deleteRecords(ctx, unique, now)
+            return { ok: /** @type {const} */ (true), deleted }
+        }
+    ))
+}
 
-            let deleted = 0
-            for (const id of unique) {
-                const item = await items.get(id)
-                if (!item) continue
-
-                await undo.add(undoEntryFor(item, { now, ttlMs: UNDO_TTL_MS }))
-                await tombstones.put({
-                    id,
-                    generation: item.generation + 1,
-                    version: topVersion(item),
-                    deletedAt: now,
-                    syncState: 'pending',
-                })
-                await items.delete(id)
-                await enqueue(ctx, { kind: 'delete', id, now })
-                deleted += 1
-            }
-
-            await trimUndo(ctx, now)
+/**
+ * Delete everything in the trash, regardless of age. The user asks for this
+ * from the archive; the daily sweep still goes through `purgeExpired`.
+ * @param {{now?: number}} [options]
+ * @returns {Promise<{ok: true, deleted: number}|Failure>}
+ */
+export async function emptyTrash ({ now = Date.now() } = {}) {
+    return attempt(() => withTx(
+        [STORE.ITEMS, STORE.OUTBOX, STORE.UNDO, STORE.TOMBSTONES],
+        'readwrite',
+        async ctx => {
+            const trashed = await ctx.store(STORE.ITEMS).index('status').getAll(STATUS.TRASHED)
+            const deleted = await deleteRecords(ctx, trashed.map(item => item.id), now)
             return { ok: /** @type {const} */ (true), deleted }
         }
     ))

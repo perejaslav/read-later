@@ -27,6 +27,9 @@ import {
 import { progressPercent } from '../modules/domain/item.js'
 import {
     PAGE_SIZE,
+    archiveRoute,
+    archiveStorageBadge,
+    checkboxLabel,
     chunkRanges,
     computeWindow,
     createState,
@@ -92,6 +95,7 @@ const nodes = {
     sort:          $('sort'),
     sortDir:       $('sortDir'),
     count:         $('count'),
+    clearTrash:    $('clearTrash'),
     filterType:    $('filterType'),
     filterProgress: $('filterProgress'),
     filterSource:  $('filterSource'),
@@ -241,6 +245,7 @@ function bindEvents () {
 
     nodes.resetFilters.addEventListener('click', applyReset)
     nodes.emptyReset.addEventListener('click', applyReset)
+    nodes.clearTrash.addEventListener('click', askClearTrash)
     nodes.retry.addEventListener('click', () => reload())
 
     nodes.listScroll.addEventListener('scroll', scheduleRender)
@@ -363,7 +368,10 @@ async function reload ({ keepScroll = false } = {}) {
     rendered = { start: -1, end: -1 }
 
     try {
-        const data = await rpc('list:query', toQuery(state, { offset: 0, limit: PAGE_SIZE }))
+        const data = await rpc('list:query', {
+            ...toQuery(state, { offset: 0, limit: PAGE_SIZE }),
+            locale: currentLang(),
+        })
         if (run !== queryToken) return
 
         total = Number(data?.total) || 0
@@ -429,7 +437,7 @@ async function ensureWindow (start, end, run) {
     for (const range of chunkRanges(start, end, PAGE_SIZE)) {
         if (chunks.has(range.offset)) continue
         try {
-            const data = await rpc('list:query', toQuery(state, range))
+            const data = await rpc('list:query', { ...toQuery(state, range), locale: currentLang() })
             if (run !== queryToken) return false
             chunks.set(range.offset, Array.isArray(data?.items) ? data.items : [])
         } catch (error) {
@@ -518,10 +526,11 @@ function createRow (item) {
         title: percent === null ? t('popup_progress_unavailable') : '',
     })
 
+    const storage = archiveStorageBadge(item, t)
     const badge = el('span', {
         class:   'rl-badge',
-        dataset: { state: item.syncState },
-        text:    t(`status_${item.syncState}`),
+        dataset: { state: storage.state },
+        text:    storage.text,
         title:   reasonText(item),
     })
 
@@ -540,7 +549,7 @@ function createRow (item) {
             class: 'rl-select',
             type: 'checkbox',
             attrs: {
-                'aria-label': t('archive_select_all'),
+                'aria-label': checkboxLabel(item, t),
                 'data-select': item.id,
                 ...(isSelected(selection, item.id) ? { checked: 'checked' } : {}),
             },
@@ -681,6 +690,12 @@ function runAction (action) {
             nodes.search.focus()
             nodes.search.select()
             return
+        case 'open-archive':
+        case 'help': {
+            const target = archiveRoute(action)
+            if (target) location.href = target
+            return
+        }
         case 'settings':
             location.href = '../options/options.html'
             return
@@ -992,6 +1007,24 @@ function downloadText (text, filename, type) {
 }
 
 /**
+ * Empty the whole trash, not only the records older than `trashDays`.
+ */
+function askClearTrash () {
+    confirmAction = async () => {
+        try {
+            await rpc('trash:purge', { confirm: true })
+            activeId = null
+            selection = clearSelection()
+            await reload()
+        } catch (error) {
+            showError(error)
+        }
+    }
+
+    openConfirm(t('confirm_clear_trash_title'), t('archive_clear_trash_confirm'))
+}
+
+/**
  * @param {string} id
  */
 function askDelete (id) {
@@ -1104,6 +1137,7 @@ function renderTabs () {
 function renderCount () {
     const label = t(SECTION_LABEL_KEYS[state.section] ?? 'archive_tab_inbox')
     nodes.count.textContent = t('archive_total', { n: formatNumber(total) })
+    nodes.clearTrash.hidden = state.section !== 'trashed' || total === 0
     document.title = `${label} (${formatNumber(total)}) · Read Later`
 }
 

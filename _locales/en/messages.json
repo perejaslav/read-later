@@ -784,6 +784,12 @@
     "archive_select_all": {
         "message": "Select all on this page"
     },
+    "archive_select_row": {
+        "message": "Select: {title}"
+    },
+    "archive_bulk_actions": {
+        "message": "Bulk actions"
+    },
     "archive_clear_selection": {
         "message": "Clear selection"
     },

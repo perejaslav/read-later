@@ -15,6 +15,13 @@ describe('escapeCsvValue', () => {
         expect(escapeCsvValue('line\nbreak')).toBe('"line\nbreak"')
     })
 
+    test('escapes a formula that hides behind spaces or a tab', () => {
+        expect(escapeCsvValue(' =1+1')).toBe("' =1+1")
+        expect(escapeCsvValue('\t=1+1')).toBe("'\t=1+1")
+        const text = buildCsv([{ title: '  =HYPERLINK("http://x")', url: 'https://example.com' }])
+        expect(text.split('\r\n')[1].startsWith('"\'  =HYPERLINK')).toBe(true)
+    })
+
     test('leaves an ordinary value alone', () => {
         expect(escapeCsvValue('Read Later')).toBe('Read Later')
         expect(escapeCsvValue(42)).toBe('42')

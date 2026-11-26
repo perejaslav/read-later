@@ -13,6 +13,9 @@
 /** @typedef {'all'|'today'|'week'|'month'|'year'} DateFilter */
 /** @typedef {'createdAt'|'lastOpenedAt'|'title'|'progress'} SortField */
 /** @typedef {'asc'|'desc'} SortDirection */
+/** @typedef {(key: string, params?: Record<string, unknown>) => string} Translate */
+
+import { storageLabel, storageState } from '../modules/ui/row.js'
 
 /**
  * @typedef {Object} ViewState
@@ -77,6 +80,40 @@ export function normalizeSection (hash = '') {
     return SECTIONS.includes(/** @type {Section} */ (name))
         ? /** @type {Section} */ (name)
         : 'inbox'
+}
+
+/**
+ * Where the archive sends the user for the two actions that leave the list.
+ * @param {string} action
+ * @returns {string|null}
+ */
+export function archiveRoute (action) {
+    if (action === 'open-archive') return 'archive.html#inbox'
+    if (action === 'help') return '../options/options.html#help'
+    return null
+}
+
+/**
+ * The accessible name of a row's checkbox: the record's title, not the label
+ * of the "select all" button.
+ * @param {any} item
+ * @param {Translate} translate
+ * @returns {string}
+ */
+export function checkboxLabel (item, translate) {
+    const title = String(item?.title ?? '').trim() || translate('state_untitled')
+    return translate('archive_select_row', { title })
+}
+
+/**
+ * The storage badge of an archive row, worded exactly as in the popup row.
+ * An unknown state reads as "Local", never as a raw dictionary key.
+ * @param {any} item
+ * @param {Translate} translate
+ * @returns {{state: 'local'|'pending'|'synced'|'error', text: string}}
+ */
+export function archiveStorageBadge (item, translate) {
+    return { state: storageState(item), text: storageLabel(item, translate) }
 }
 
 /**

@@ -142,14 +142,20 @@ function sortValue (item, sort) {
 
 /**
  * Sort by `createdAt`, `lastOpenedAt`, `title` or `progress`, in either
- * direction. Records with no progress are always last.
+ * direction. Records with no progress are always last. Titles are compared
+ * with the user's collation when `locale` is given, otherwise with the
+ * runtime's own locale.
  * @param {Item[]} items
  * @param {SortField} [sort]
  * @param {SortDirection} [dir]
+ * @param {string} [locale]
  * @returns {Item[]}
  */
-export function sortItems (items, sort = 'createdAt', dir = 'desc') {
+export function sortItems (items, sort = 'createdAt', dir = 'desc', locale = '') {
     const sign = dir === 'asc' ? 1 : -1
+    const collator = sort === 'title'
+        ? new Intl.Collator(locale || undefined, { sensitivity: 'base' })
+        : null
 
     return [...items].sort((a, b) => {
         const left = sortValue(a, sort)
@@ -162,8 +168,7 @@ export function sortItems (items, sort = 'createdAt', dir = 'desc') {
         }
 
         if (sort === 'title') {
-            const order = String(left).localeCompare(String(right), 'en', { sensitivity: 'base' })
-            return order * sign
+            return /** @type {Intl.Collator} */ (collator).compare(String(left), String(right)) * sign
         }
 
         const order = Number(left) - Number(right)

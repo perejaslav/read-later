@@ -179,6 +179,17 @@ describe('sortItems', () => {
         expect(byId(sortItems(items, 'progress', 'asc'))).toEqual(['a', 'b', 'd', 'c'])
     })
 
+    test('sorts titles with the locale the caller names', () => {
+        const words = [
+            makeItem({ id: 'z', title: 'Zebra' }),
+            makeItem({ id: 'a', title: 'Äpfel' }),
+        ]
+
+        // German treats Ä as a variant of A; Swedish puts it after Z.
+        expect(byId(sortItems(words, 'title', 'asc', 'de'))).toEqual(['a', 'z'])
+        expect(byId(sortItems(words, 'title', 'asc', 'sv'))).toEqual(['z', 'a'])
+    })
+
     test('does not mutate the input array', () => {
         const source = [...items]
         sortItems(source, 'title', 'asc')

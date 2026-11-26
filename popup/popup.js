@@ -1,6 +1,6 @@
 // @ts-check
 
-import { applyI18n, initI18n, t } from '../modules/ui/i18n.js'
+import { applyI18n, currentLang, initI18n, t } from '../modules/ui/i18n.js'
 import { initialKeyState, reduceKeys } from '../modules/ui/keys.js'
 import { relativeTime, renderRow, setRowSelected } from '../modules/ui/row.js'
 import { applyDensity, applyTheme, watchTheme } from '../modules/ui/theme.js'
@@ -12,7 +12,7 @@ import { showToast as renderToast } from '../modules/ui/toast.js'
  * write, and an error is shown as text while the rows already loaded stay.
  */
 
-const FILTERS = ['all', 'unread', 'in-progress', 'video']
+const FILTERS = ['all', 'unread', 'in-progress', 'video', 'pinned']
 const PAGE_SIZE = 100
 const VIEW_KEY = 'rl:popup:view'
 const SEARCH_DELAY_MS = 90
@@ -241,6 +241,7 @@ async function refresh ({ append = false } = {}) {
         query: state.query,
         sort: 'createdAt',
         dir: 'desc',
+        locale: currentLang(),
         offset,
         limit: PAGE_SIZE,
     })

@@ -65,7 +65,8 @@ distributed under the same AGPL-3.0 license.
 
 ## Third-party components
 
-- The upstream copy of Dexie (`modules/libraries/dexie.min.js`) is not used by
-  the new storage layer and is not part of the 1.0.0 package.
+- The upstream copy of Dexie (`modules/libraries/dexie.min.js`) was not used by
+  the new storage layer and has been removed from the repository; it is not part
+  of the 1.0.0 package.
 - Development dependencies (TypeScript, ESLint, fake-indexeddb, Playwright) are
   not part of the shipped extension.
