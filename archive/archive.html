@@ -4,68 +4,121 @@
     <meta name="color-scheme" content="light dark">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Archive · Read Later</title>
+    <title>Read Later — all records</title>
     <link rel="stylesheet" href="archive.css">
     <script type="module" src="archive.js"></script>
 </head>
 <body>
-<div class="settings-app">
-    <aside class="sidebar">
-        <a class="brand" href="archive.html" aria-label="Read Later archive">
-            <img src="../icons/logo-orange48x48.png" alt="">
-            <span>
-                <strong>Read Later</strong>
-                <small>Archive</small>
-            </span>
-        </a>
+<header class="rl-archive-header">
+    <a class="rl-brand" href="archive.html#inbox">
+        <img src="../icons/logo-orange48x48.png" alt="">
+        <span>Read Later</span>
+    </a>
 
-        <nav id="siteList" class="sidebar-nav site-nav" aria-label="Sites"></nav>
+    <nav id="tabs" class="rl-tabs" aria-label="Sections" data-i18n-aria-label="help_section_sections"></nav>
 
-        <footer class="status-bar">
-            <span id="count">
-                <span id="row">0</span><span class="count-separator" aria-hidden="true"> / </span><span id="total">0</span>
-            </span>
-            <a id="options" href="../options/options.html#archive" data-tooltip="Archive options (,)"
-               aria-label="Archive options" aria-keyshortcuts=",">
-                <img src="../icons/options.svg" alt="">
-            </a>
-            <button type="button" id="question" data-tooltip="Help and feedback (?)"
-                    aria-label="Help and feedback" aria-keyshortcuts="?">
-                <img src="../icons/question.svg" alt="">
-            </button>
-        </footer>
-    </aside>
+    <div class="rl-toolbar">
+        <label class="rl-search">
+            <svg class="rl-search-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.75"/>
+                <path d="m10.5 10.5 3.25 3.25"/>
+            </svg>
+            <span class="rl-visually-hidden" data-i18n="common_search">Search</span>
+            <input id="search" type="search" autocomplete="off" spellcheck="false"
+                   placeholder="Search title, URL, domain and tags"
+                   data-i18n-placeholder="archive_search_placeholder"
+                   aria-keyshortcuts="/">
+            <kbd aria-hidden="true">/</kbd>
+        </label>
 
-    <main class="content">
-        <h1 class="visually-hidden">Archive</h1>
-
-        <div class="search-bar">
-            <label class="search" for="archiveSearch">
-                <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true">
-                    <circle cx="7" cy="7" r="4.75"/>
-                    <path d="m10.5 10.5 3.25 3.25"/>
-                </svg>
-                <span class="visually-hidden">Search archive</span>
-                <input id="archiveSearch" type="search" autocomplete="off" spellcheck="false"
-                       placeholder="Search" aria-keyshortcuts="/">
-                <kbd aria-hidden="true">/</kbd>
+        <div class="rl-sort">
+            <label class="rl-field">
+                <span data-i18n="archive_sort_created">Date added</span>
+                <select id="sort" aria-label="Sort by" data-i18n-aria-label="archive_sort_created">
+                    <option value="createdAt" data-i18n="archive_sort_created">Date added</option>
+                    <option value="lastOpenedAt" data-i18n="archive_sort_opened">Last opened</option>
+                    <option value="title" data-i18n="archive_sort_title">Title</option>
+                    <option value="progress" data-i18n="archive_sort_progress">Progress</option>
+                </select>
             </label>
+            <button id="sortDir" class="rl-dir" type="button" aria-label="Descending"
+                    data-i18n-aria-label="archive_sort_dir_desc">↓</button>
         </div>
 
-        <div id="archiveGroups"></div>
-        <div id="loadSentinel" class="load-sentinel" aria-hidden="true"></div>
+        <span id="count" class="rl-count" aria-live="polite"></span>
+    </div>
 
-        <div id="emptyState" class="option-list empty-state" hidden>
-            <strong id="emptyTitle">Archive is empty</strong>
-            <span id="emptyMessage">Items you save will appear here.</span>
+    <div class="rl-filters">
+        <label class="rl-field">
+            <span data-i18n="archive_filter_type">Type</span>
+            <select id="filterType">
+                <option value="all" data-i18n="archive_filter_type_all">Any</option>
+                <option value="article" data-i18n="archive_filter_type_article">Articles</option>
+                <option value="video" data-i18n="archive_filter_type_video">Video</option>
+            </select>
+        </label>
+        <label class="rl-field">
+            <span data-i18n="archive_filter_progress">Progress</span>
+            <select id="filterProgress">
+                <option value="all" data-i18n="archive_filter_progress_all">Any</option>
+                <option value="unread" data-i18n="archive_filter_progress_unread">Not started</option>
+                <option value="in-progress" data-i18n="archive_filter_progress_in_progress">In progress</option>
+                <option value="finished" data-i18n="archive_filter_progress_finished">Finished</option>
+            </select>
+        </label>
+        <label class="rl-field">
+            <span data-i18n="archive_filter_source">Storage</span>
+            <select id="filterSource">
+                <option value="all" data-i18n="archive_filter_source_all">Any</option>
+                <option value="local" data-i18n="archive_filter_source_local">Local</option>
+                <option value="pending" data-i18n="archive_filter_source_pending">Pending</option>
+                <option value="synced" data-i18n="archive_filter_source_synced">Chrome Sync</option>
+                <option value="error" data-i18n="archive_filter_source_error">Error</option>
+            </select>
+        </label>
+        <label class="rl-field">
+            <span data-i18n="archive_filter_date">Date</span>
+            <select id="filterDate">
+                <option value="all" data-i18n="archive_filter_date_all">All time</option>
+                <option value="today" data-i18n="archive_filter_date_today">Last 24 hours</option>
+                <option value="week" data-i18n="archive_filter_date_week">Last 7 days</option>
+                <option value="month" data-i18n="archive_filter_date_month">Last 30 days</option>
+                <option value="year" data-i18n="archive_filter_date_year">Last year</option>
+            </select>
+        </label>
+        <button id="resetFilters" class="rl-reset" type="button" hidden
+                data-i18n="common_reset_filters">Reset filters</button>
+    </div>
+</header>
+
+<div id="errorBanner" class="rl-banner" role="alert" hidden>
+    <span id="errorText"></span>
+    <button id="retry" type="button" data-i18n="common_retry">Retry</button>
+</div>
+
+<main id="listScroll" class="rl-list-scroll" tabindex="0" aria-label="Records"
+      data-i18n-aria-label="archive_title">
+    <div id="listSpacer" class="rl-list-spacer">
+        <div id="listRows" class="rl-list-rows" role="list"></div>
+    </div>
+
+    <div id="emptyState" class="rl-empty" hidden>
+        <strong id="emptyTitle"></strong>
+        <span id="emptyMessage" hidden></span>
+        <button id="emptyReset" class="rl-reset" type="button" hidden
+                data-i18n="common_reset_filters">Reset filters</button>
+    </div>
+</main>
+
+<dialog id="confirmDialog" class="rl-dialog">
+    <form method="dialog">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmMessage"></p>
+        <div class="rl-dialog-actions">
+            <button value="cancel" data-i18n="common_cancel">Cancel</button>
+            <button id="confirmOk" value="confirm" class="rl-danger" data-i18n="common_confirm">Confirm</button>
         </div>
-    </main>
-</div>
-
-<p id="pageStatus" class="toast" role="status" aria-live="polite"></p>
-<div id="undoToast" class="toast undo-toast" role="status" aria-live="polite" hidden>
-    <span>Removed</span>
-    <button id="undoRemove" type="button" data-tooltip="u">Undo</button>
-</div>
+    </form>
+</dialog>
 </body>
 </html>
