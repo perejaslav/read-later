@@ -185,3 +185,12 @@
 - Manifest: команда сохранения называется `save-page`, `key` свой (id `jabgdibmangjmedpglfgfdhfchfbgiml`), приватный ключ вне репозитория.
 - tsconfig пока исключает `background/`, `modules/chrome/`, `modules/localStore/`, `content/pagePosition.js` — их перепишут T03/T07/T08; после этого исключения снять.
 
+### T02 — хранилище
+
+- `modules/storage/db.js`: `STORE{ITEMS,OUTBOX,UNDO,TOMBSTONES,BACKUP}`, `openDb()`, `closeDb()`, `withTx(stores,mode,ctx=>…)` с `ctx.store(name) → {get,getAll,put,add,delete,count,index(name).{get,getAll,count}}`; `storageFailure`, `isStorageFailure`, `toStorageFailure`.
+- `modules/storage/repository.js` (всё возвращает `{ok:true,…}` / `{ok:false,code,message}`): `getItem`, `listItems(query)`, `savePage/saveLink({url,title?,progress?,now?,deviceId?}) → {item,created}`, `setStatus(id,status,{…}) → {item,undo?}`, `updateItem(id,{title?,tags?,pinned?,localOnly?})`, `deleteForever(ids)`, `undoLast({…}) → {undone,item?,reason?:'empty'|'expired'|'stale'}`, `purgeExpired({now?,trashDays?})`, `replaceAll(items,{confirm:true})`, `stats() → {counts,total,local}`.
+- `modules/storage/settings.js`: `SETTINGS_KEY='rl:settings'`, `DEFAULTS`, `normalizeSettings`, `getSettings/setSettings`, `onSettingsChanged`.
+- `modules/storage/migration.js`: `runMigrations({now?,deviceId?}) → {ok:true,report:{alreadyDone?,migrated,skipped,backupKey,checksum}}`, `MIGRATION_STATE_KEY`, `MIGRATION_LOG_KEY`, `MIGRATION_SCHEMA_VERSION=1`.
+- Отклонение от документа: снимок undo для `replaceAll` — одна запись `{id:'*',kind:'replace-all',before:Item[]}`; `purgeExpired` намеренно без undo.
+
+

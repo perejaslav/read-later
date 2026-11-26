@@ -13,7 +13,7 @@ window.STATE =
   "skillDir": "C:/Users/immor/.agents/skills/autopilot",
   "baseCommit": "7cd566d",
   "startedAt": "2026-11-26T19:47:16+03:00",
-  "updatedAt": "2026-11-26T20:14:13+03:00",
+  "updatedAt": "2026-11-26T20:31:35+03:00",
   "finishedAt": null,
   "stages": [
     {
@@ -63,8 +63,8 @@ window.STATE =
   ],
   "requirements": {
     "total": 99,
-    "done": 0,
-    "inTicket": 80,
+    "done": 11,
+    "inTicket": 69,
     "inSpec": 0,
     "placeholder": 0,
     "deferred": 1,
@@ -109,10 +109,16 @@ window.STATE =
       ],
       "review": "да — фундамент",
       "model": "сильная",
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
-      "startedAt": "2026-11-26T20:14:13+03:00"
+      "startedAt": "2026-11-26T20:14:13+03:00",
+      "finishedAt": "2026-11-26T20:31:35+03:00",
+      "tests": {
+        "passed": 143,
+        "failed": 0
+      },
+      "commit": "7978d0b"
     },
     {
       "id": "02",
@@ -135,9 +141,10 @@ window.STATE =
       ],
       "review": "да — миграция данных",
       "model": "сильная",
-      "status": "pending",
+      "status": "in-progress",
       "retries": 0,
-      "repairs": 0
+      "repairs": 0,
+      "startedAt": "2026-11-26T20:29:36+03:00"
     },
     {
       "id": "03",
@@ -393,7 +400,10 @@ window.STATE =
       "repairs": 0
     }
   ],
-  "tests": null,
+  "tests": {
+    "passed": 143,
+    "failed": 0
+  },
   "debt": {
     "placeholders": [],
     "assumptions": [],
@@ -408,7 +418,13 @@ window.STATE =
       "A15 realnyj Chrome Sync NOT RUN, net dostupa k akkauntu"
     ]
   },
-  "concerns": [],
+  "concerns": [
+    "modules/ui/i18n.js:96 - uslovie guard dolzhno byt ||, ne &&",
+    "modules/domain/query.js:165 - sortirovka zagolovkov zalochena na 'en', nuzhna lokal polzovatelya",
+    "modules/domain/item.js:155 - applyStatus ne validiruet status",
+    "scripts/build.mjs:15 - v dist kopiruetsya ves icons, vklyuchaya legacy assets forka",
+    "NOTICE.md:24-60 - opisyvaet itogovyj fork kak uzhe sdelannyj"
+  ],
   "blind": null,
   "beats": [
     "2026-11-26T19:47:16+03:00",
@@ -428,9 +444,13 @@ window.STATE =
     "2026-11-26T20:12:08+03:00",
     "2026-11-26T20:12:12+03:00",
     "2026-11-26T20:14:12+03:00",
-    "2026-11-26T20:14:13+03:00"
+    "2026-11-26T20:14:13+03:00",
+    "2026-11-26T20:29:36+03:00",
+    "2026-11-26T20:30:02+03:00",
+    "2026-11-26T20:31:31+03:00",
+    "2026-11-26T20:31:35+03:00"
   ],
-  "rev": 20,
+  "rev": 25,
   "waiting": null,
   "waits": [
     {
@@ -560,13 +580,59 @@ window.STATE =
         "01"
       ],
       "act": "start"
+    },
+    {
+      "t": "2026-11-26T20:29:36+03:00",
+      "k": "ticket",
+      "ids": [
+        "01"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 143,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T20:29:36+03:00",
+      "k": "ticket",
+      "ids": [
+        "02"
+      ],
+      "act": "start"
+    },
+    {
+      "t": "2026-11-26T20:30:02+03:00",
+      "k": "ticket",
+      "ids": [
+        "01"
+      ],
+      "act": "review"
+    },
+    {
+      "t": "2026-11-26T20:31:31+03:00",
+      "k": "add",
+      "key": "concerns",
+      "n": 5
+    },
+    {
+      "t": "2026-11-26T20:31:35+03:00",
+      "k": "ticket",
+      "ids": [
+        "01"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 143,
+        "failed": 0
+      }
     }
   ],
   "reqList": [
     {
       "id": "R01",
       "text": "«Создай работоспособное расширение Read Later на Manifest V3 для Windows 11 и настольного Google Chrome»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R02",
@@ -586,12 +652,12 @@ window.STATE =
     {
       "id": "R05",
       "text": "«сохранить лицензию, авторство и уведомления, указать изменения»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R06",
       "text": "«Не копировать идентификатор опубликованного расширения, ключи подписи»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R07",
@@ -751,7 +817,7 @@ window.STATE =
     {
       "id": "R38",
       "text": "«Manifest V3; сохранить vanilla JS ES modules исходника, постепенно типизировать критические модели через JSDoc + checkJs»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R39",
@@ -781,17 +847,17 @@ window.STATE =
     {
       "id": "R44",
       "text": "«id = SHA-256 от устойчивого canonicalKey»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R45",
       "text": "«Нормализовать протокол/хост стандартным URL API, удалять только согласованные tracking-параметры (utm_, fbclid, gclid)»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R46",
       "text": "«Разрешать только http/https; URL с встроенными credentials отклонять»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R47",
@@ -871,7 +937,7 @@ window.STATE =
     {
       "id": "R62",
       "text": "«Базовые permissions: storage, contextMenus, activeTab, scripting, favicon, alarms»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R63",
@@ -881,7 +947,7 @@ window.STATE =
     {
       "id": "R64",
       "text": "«Не выполнять удалённый JS, eval, new Function»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R65",
@@ -917,7 +983,7 @@ window.STATE =
     {
       "id": "R71",
       "text": "«тесты Bun и Playwright; lockfile»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R72",
@@ -957,7 +1023,7 @@ window.STATE =
     {
       "id": "R79",
       "text": "«Минимальная целевая версия предложена Chrome 120+»",
-      "status": "in-ticket"
+      "status": "done"
     },
     {
       "id": "R80",
