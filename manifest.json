@@ -1,0 +1,69 @@
+{
+    "manifest_version": 3,
+    "name": "__MSG_ext_name__",
+    "description": "__MSG_ext_description__",
+    "version": "1.0.0",
+    "minimum_chrome_version": "120",
+    "default_locale": "en",
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvoGNR+J/9SSrScE7yCijYVRg0rvTv4krzZWbs6GwlSSU5FeNheaEDiT4R4WwfKWo9nRhfi0bJ77OPsybyqwF6KpZBgwoHgyBPcSgRAg/ynHEdTxqDYZIMSV8fkv+O4EB3TOn/2i4/LAeGFaC4EFEfxG2228OZ42iWtUCCINQ9bhatE2PAYq0vj1I/teqeIky0Qa0CRoH8yLEl4S5zzHAktS6Uo9W8u07pKQFpMFkCME8+r5ZcWcnjFGTq+jOaU62eeufcWz/oiugVPim+PX7UcYTXn9NKRUjaVzfNBIteEQNtOBQih6XObJyzSvh13eqB5M+fRWXcPSthmGpsWam5QIDAQAB",
+    "background": {
+        "service_worker": "background/background.js",
+        "type": "module"
+    },
+    "action": {
+        "default_icon": {
+            "16": "icons/rl-16.png",
+            "32": "icons/rl-32.png",
+            "48": "icons/rl-48.png",
+            "128": "icons/rl-128.png"
+        },
+        "default_popup": "popup/popup.html",
+        "default_title": "__MSG_ext_name__"
+    },
+    "options_page": "options/options.html",
+    "icons": {
+        "16": "icons/rl-16.png",
+        "32": "icons/rl-32.png",
+        "48": "icons/rl-48.png",
+        "128": "icons/rl-128.png"
+    },
+    "permissions": [
+        "storage",
+        "contextMenus",
+        "activeTab",
+        "scripting",
+        "favicon",
+        "alarms"
+    ],
+    "optional_host_permissions": [
+        "http://*/*",
+        "https://*/*"
+    ],
+    "optional_permissions": [
+        "tabs"
+    ],
+    "commands": {
+        "save-page": {
+            "description": "__MSG_popup_save_current__",
+            "suggested_key": {
+                "default": "Alt+Shift+S"
+            }
+        },
+        "_execute_action": {
+            "suggested_key": {
+                "default": "Alt+Shift+Z"
+            }
+        }
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "content/pagePosition.js"
+            ],
+            "matches": [
+                "http://*/*",
+                "https://*/*"
+            ]
+        }
+    ]
+}

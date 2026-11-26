@@ -1,0 +1,742 @@
+{
+    "ext_name": {
+        "message": "Read Later",
+        "description": "Название расширения в Chrome."
+    },
+    "ext_description": {
+        "message": "Временный список для чтения: прогресс чтения и видео, архив, корзина и необязательная синхронизация Chrome.",
+        "description": "Описание расширения в Chrome."
+    },
+    "popup_title": {
+        "message": "Read Later"
+    },
+    "popup_counter": {
+        "message": "Очередь: {n}"
+    },
+    "popup_save_current": {
+        "message": "Сохранить текущую страницу"
+    },
+    "popup_search_placeholder": {
+        "message": "Поиск по очереди"
+    },
+    "popup_filter_all": {
+        "message": "Все"
+    },
+    "popup_filter_unread": {
+        "message": "Непрочитанные"
+    },
+    "popup_filter_in_progress": {
+        "message": "В процессе"
+    },
+    "popup_filter_video": {
+        "message": "Видео"
+    },
+    "popup_filter_pinned": {
+        "message": "Закреплённые"
+    },
+    "popup_empty_title": {
+        "message": "Пока пусто"
+    },
+    "popup_empty_hint": {
+        "message": "Сохраните страницу из меню, кнопкой выше или сочетанием {shortcut}"
+    },
+    "popup_empty_search": {
+        "message": "Ничего не найдено"
+    },
+    "popup_empty_search_hint": {
+        "message": "Измените запрос или сбросьте фильтры"
+    },
+    "popup_empty_filter": {
+        "message": "В этом фильтре пусто"
+    },
+    "popup_footer_archive": {
+        "message": "Архив"
+    },
+    "popup_footer_settings": {
+        "message": "Настройки"
+    },
+    "popup_footer_help": {
+        "message": "Справка"
+    },
+    "popup_action_open": {
+        "message": "Открыть"
+    },
+    "popup_action_open_new": {
+        "message": "Открыть в новой вкладке"
+    },
+    "popup_action_open_background": {
+        "message": "Открыть в фоне"
+    },
+    "popup_action_archive": {
+        "message": "В архив"
+    },
+    "popup_action_unarchive": {
+        "message": "Вернуть в очередь"
+    },
+    "popup_action_trash": {
+        "message": "В корзину"
+    },
+    "popup_action_restore": {
+        "message": "Восстановить"
+    },
+    "popup_action_delete_forever": {
+        "message": "Удалить навсегда"
+    },
+    "popup_action_pin": {
+        "message": "Закрепить"
+    },
+    "popup_action_unpin": {
+        "message": "Открепить"
+    },
+    "popup_action_copy": {
+        "message": "Копировать ссылку"
+    },
+    "popup_saved": {
+        "message": "Сохранено"
+    },
+    "popup_save_failed": {
+        "message": "Не удалось сохранить"
+    },
+    "popup_saving": {
+        "message": "Сохраняю…"
+    },
+    "popup_restored_inbox": {
+        "message": "Возвращено в очередь — Отменить"
+    },
+    "popup_trashed": {
+        "message": "Удалено — Отменить"
+    },
+    "popup_archived": {
+        "message": "В архиве — Отменить"
+    },
+    "popup_undo_stale": {
+        "message": "Отменять нечего: запись изменилась"
+    },
+    "popup_progress_unavailable": {
+        "message": "Прогресс недоступен"
+    },
+    "popup_progress_finished": {
+        "message": "Прочитано"
+    },
+    "row_saved_at": {
+        "message": "Сохранено {when}"
+    },
+    "row_domain_unknown": {
+        "message": "Без домена"
+    },
+    "row_status_label": {
+        "message": "Состояние хранения"
+    },
+    "status_local": {
+        "message": "Локально"
+    },
+    "status_pending": {
+        "message": "Ожидает синхронизации"
+    },
+    "status_synced": {
+        "message": "В хранилище Chrome Sync"
+    },
+    "status_error": {
+        "message": "Ошибка синхронизации"
+    },
+    "status_disabled": {
+        "message": "Синхронизация выключена"
+    },
+    "status_local_reason_too_large": {
+        "message": "Слишком большая для Chrome Sync"
+    },
+    "status_local_reason_quota": {
+        "message": "Не хватило места в Chrome Sync"
+    },
+    "sync_now": {
+        "message": "Синхронизировать сейчас"
+    },
+    "sync_last_at": {
+        "message": "Последняя синхронизация: {when}"
+    },
+    "sync_never": {
+        "message": "Синхронизация ещё не выполнялась"
+    },
+    "sync_note": {
+        "message": "«В хранилище Chrome Sync» значит, что запись передана Chrome; доставка на другое устройство не подтверждается."
+    },
+    "time_just_now": {
+        "message": "только что"
+    },
+    "time_minutes_ago": {
+        "message": "{n} мин назад"
+    },
+    "time_hours_ago": {
+        "message": "{n} ч назад"
+    },
+    "time_days_ago": {
+        "message": "{n} дн назад"
+    },
+    "archive_title": {
+        "message": "Read Later — все записи"
+    },
+    "archive_tab_inbox": {
+        "message": "Очередь"
+    },
+    "archive_tab_archived": {
+        "message": "Архив"
+    },
+    "archive_tab_trashed": {
+        "message": "Корзина"
+    },
+    "archive_search_placeholder": {
+        "message": "Искать по заголовку, адресу, домену и тегам"
+    },
+    "archive_filter_type": {
+        "message": "Тип"
+    },
+    "archive_filter_type_all": {
+        "message": "Любой"
+    },
+    "archive_filter_type_article": {
+        "message": "Статьи"
+    },
+    "archive_filter_type_video": {
+        "message": "Видео"
+    },
+    "archive_filter_progress": {
+        "message": "Прогресс"
+    },
+    "archive_filter_progress_all": {
+        "message": "Любой"
+    },
+    "archive_filter_progress_unread": {
+        "message": "Не начато"
+    },
+    "archive_filter_progress_in_progress": {
+        "message": "В процессе"
+    },
+    "archive_filter_progress_finished": {
+        "message": "Завершено"
+    },
+    "archive_filter_source": {
+        "message": "Хранение"
+    },
+    "archive_filter_source_all": {
+        "message": "Любое"
+    },
+    "archive_filter_source_local": {
+        "message": "Локально"
+    },
+    "archive_filter_source_pending": {
+        "message": "Ожидает"
+    },
+    "archive_filter_source_synced": {
+        "message": "Chrome Sync"
+    },
+    "archive_filter_source_error": {
+        "message": "Ошибка"
+    },
+    "archive_filter_date": {
+        "message": "Дата"
+    },
+    "archive_filter_date_all": {
+        "message": "За всё время"
+    },
+    "archive_filter_date_today": {
+        "message": "За сутки"
+    },
+    "archive_filter_date_week": {
+        "message": "За неделю"
+    },
+    "archive_filter_date_month": {
+        "message": "За месяц"
+    },
+    "archive_filter_date_year": {
+        "message": "За год"
+    },
+    "archive_sort_created": {
+        "message": "Дата добавления"
+    },
+    "archive_sort_opened": {
+        "message": "Последнее открытие"
+    },
+    "archive_sort_title": {
+        "message": "Заголовок"
+    },
+    "archive_sort_progress": {
+        "message": "Прогресс"
+    },
+    "archive_sort_dir_asc": {
+        "message": "По возрастанию"
+    },
+    "archive_sort_dir_desc": {
+        "message": "По убыванию"
+    },
+    "archive_empty": {
+        "message": "Здесь пока ничего нет"
+    },
+    "archive_empty_search": {
+        "message": "По этому запросу ничего не найдено"
+    },
+    "archive_load_more": {
+        "message": "Показать ещё"
+    },
+    "archive_total": {
+        "message": "Всего: {n}"
+    },
+    "archive_clear_trash": {
+        "message": "Очистить корзину"
+    },
+    "archive_clear_trash_confirm": {
+        "message": "Удалить все записи в корзине навсегда? Это действие нельзя отменить."
+    },
+    "archive_delete_forever_confirm": {
+        "message": "Удалить запись навсегда? Это действие нельзя отменить."
+    },
+    "archive_bulk_archive": {
+        "message": "В архив"
+    },
+    "archive_bulk_trash": {
+        "message": "В корзину"
+    },
+    "archive_bulk_restore": {
+        "message": "Восстановить"
+    },
+    "archive_selected": {
+        "message": "Выбрано: {n}"
+    },
+    "archive_group_by_domain": {
+        "message": "По сайтам"
+    },
+    "options_title": {
+        "message": "Настройки Read Later"
+    },
+    "options_section_general": {
+        "message": "Общие"
+    },
+    "options_section_sites": {
+        "message": "Сайты"
+    },
+    "options_section_storage": {
+        "message": "Хранилище"
+    },
+    "options_section_data": {
+        "message": "Данные"
+    },
+    "options_section_about": {
+        "message": "О программе"
+    },
+    "options_theme": {
+        "message": "Тема"
+    },
+    "options_theme_system": {
+        "message": "Как в системе"
+    },
+    "options_theme_light": {
+        "message": "Светлая"
+    },
+    "options_theme_dark": {
+        "message": "Тёмная"
+    },
+    "options_language": {
+        "message": "Язык"
+    },
+    "options_language_auto": {
+        "message": "Как в браузере"
+    },
+    "options_language_en": {
+        "message": "English"
+    },
+    "options_language_ru": {
+        "message": "Русский"
+    },
+    "options_density": {
+        "message": "Плотность"
+    },
+    "options_density_comfortable": {
+        "message": "Обычная"
+    },
+    "options_density_compact": {
+        "message": "Компактная"
+    },
+    "options_open_mode": {
+        "message": "Открывать записи"
+    },
+    "options_open_mode_current": {
+        "message": "В текущей вкладке"
+    },
+    "options_open_mode_new_active": {
+        "message": "В новой активной вкладке"
+    },
+    "options_open_mode_background": {
+        "message": "В новой фоновой вкладке"
+    },
+    "options_vim": {
+        "message": "Vim-клавиши"
+    },
+    "options_vim_hint": {
+        "message": "j/k, gg, dd, yy и другие последовательности в popup и архиве"
+    },
+    "options_physical_keys": {
+        "message": "Физические клавиши"
+    },
+    "options_physical_keys_hint": {
+        "message": "Работать по позиции клавиши, а не по символу раскладки"
+    },
+    "options_save_and_close": {
+        "message": "Сохранять и закрывать вкладку"
+    },
+    "options_save_and_close_hint": {
+        "message": "Вкладка закрывается только после успешной записи"
+    },
+    "options_track_reading": {
+        "message": "Отслеживать чтение"
+    },
+    "options_track_reading_hint": {
+        "message": "Сохранять позицию в тексте для разрешённых сайтов"
+    },
+    "options_track_video": {
+        "message": "Отслеживать видео"
+    },
+    "options_track_video_hint": {
+        "message": "Сохранять секунду просмотра для разрешённых сайтов"
+    },
+    "options_auto_archive": {
+        "message": "Автоархив"
+    },
+    "options_auto_archive_hint": {
+        "message": "Убирать в архив прочитанное, когда прогресс достигнет порога"
+    },
+    "options_auto_archive_threshold": {
+        "message": "Порог автоархива, %"
+    },
+    "options_trash_days": {
+        "message": "Хранить корзину, дней"
+    },
+    "options_sites_hint": {
+        "message": "Прогресс собирается только на доменах, которым вы дали доступ."
+    },
+    "options_sites_add": {
+        "message": "Добавить домен"
+    },
+    "options_sites_empty": {
+        "message": "Пока нет разрешённых сайтов"
+    },
+    "options_sites_invalid": {
+        "message": "Введите домен вида example.com"
+    },
+    "options_sites_permission_denied": {
+        "message": "Chrome не дал доступ к этому сайту"
+    },
+    "options_sites_remove": {
+        "message": "Убрать доступ"
+    },
+    "options_storage_used": {
+        "message": "Занято: {size}"
+    },
+    "options_storage_local_only": {
+        "message": "Записи только локально"
+    },
+    "options_storage_local_only_empty": {
+        "message": "Таких записей нет"
+    },
+    "options_sync_enabled": {
+        "message": "Синхронизация Chrome"
+    },
+    "options_sync_disabled_hint": {
+        "message": "Без синхронизации всё работает локально"
+    },
+    "options_sync_status": {
+        "message": "Статус синхронизации"
+    },
+    "options_data_import": {
+        "message": "Импорт JSON"
+    },
+    "options_data_import_hint": {
+        "message": "Файл до 25 МиБ; перед записью показывается предпросмотр"
+    },
+    "options_data_import_merge": {
+        "message": "Слить с текущими"
+    },
+    "options_data_import_replace": {
+        "message": "Заменить всё"
+    },
+    "options_data_import_replace_confirm": {
+        "message": "Заменить все записи? Сначала будет скачана резервная копия."
+    },
+    "options_data_import_report": {
+        "message": "Принято: {accepted}, пропущено: {skipped}, дубликатов: {duplicates}, ошибок: {errors}"
+    },
+    "options_data_export": {
+        "message": "Экспорт"
+    },
+    "options_data_export_json": {
+        "message": "Скачать JSON"
+    },
+    "options_data_export_html": {
+        "message": "Скачать HTML"
+    },
+    "options_data_export_csv": {
+        "message": "Скачать CSV"
+    },
+    "options_data_export_warning": {
+        "message": "HTML и CSV не сохраняют прогресс чтения и видео."
+    },
+    "options_about_source": {
+        "message": "Исходный проект"
+    },
+    "options_about_license_text": {
+        "message": "AGPL-3.0, автор исходника Will B Chang"
+    },
+    "help_title": {
+        "message": "Клавиши и справка"
+    },
+    "help_section_navigation": {
+        "message": "Навигация"
+    },
+    "help_section_actions": {
+        "message": "Действия"
+    },
+    "help_section_sections": {
+        "message": "Разделы"
+    },
+    "help_section_misc": {
+        "message": "Прочее"
+    },
+    "help_key_j": {
+        "message": "Следующая запись"
+    },
+    "help_key_k": {
+        "message": "Предыдущая запись"
+    },
+    "help_key_gg": {
+        "message": "В начало списка"
+    },
+    "help_key_G": {
+        "message": "В конец списка"
+    },
+    "help_key_home_end": {
+        "message": "Начало и конец списка"
+    },
+    "help_key_enter": {
+        "message": "Открыть запись"
+    },
+    "help_key_ctrl_enter": {
+        "message": "Открыть в новой вкладке"
+    },
+    "help_key_alt_enter": {
+        "message": "Открыть в фоновой вкладке"
+    },
+    "help_key_a": {
+        "message": "В архив"
+    },
+    "help_key_dd": {
+        "message": "В корзину"
+    },
+    "help_key_u": {
+        "message": "Отменить удаление"
+    },
+    "help_key_yy": {
+        "message": "Скопировать ссылку"
+    },
+    "help_key_p": {
+        "message": "Закрепить или открепить"
+    },
+    "help_key_slash": {
+        "message": "Поиск"
+    },
+    "help_key_capital_a": {
+        "message": "Открыть архив"
+    },
+    "help_key_comma": {
+        "message": "Открыть настройки"
+    },
+    "help_key_question": {
+        "message": "Эта справка"
+    },
+    "help_key_escape": {
+        "message": "Закрыть меню, очистить поиск"
+    },
+    "help_vim_off": {
+        "message": "Vim-клавиши выключены; работают стрелки, Enter и Tab."
+    },
+    "error_empty_url": {
+        "message": "Не указан адрес"
+    },
+    "error_invalid_url": {
+        "message": "Это не похоже на адрес страницы"
+    },
+    "error_unsupported_scheme": {
+        "message": "Такие страницы сохранять нельзя: поддерживаются только http и https"
+    },
+    "error_credentials": {
+        "message": "Адрес содержит логин или пароль — его нельзя сохранять"
+    },
+    "error_page_not_savable": {
+        "message": "Эту страницу сохранить нельзя"
+    },
+    "error_page_not_savable_hint": {
+        "message": "Chrome не даёт расширению доступ к служебным страницам, PDF-вьюеру и магазину расширений."
+    },
+    "error_storage": {
+        "message": "Не удалось прочитать хранилище"
+    },
+    "error_storage_quota": {
+        "message": "В хранилище не хватает места"
+    },
+    "error_offline": {
+        "message": "Нет сети — запись останется локально"
+    },
+    "error_permission_denied": {
+        "message": "Разрешение не выдано"
+    },
+    "error_import_invalid": {
+        "message": "Файл не похож на экспорт Read Later"
+    },
+    "error_import_too_large": {
+        "message": "Файл больше 25 МиБ"
+    },
+    "error_import_version": {
+        "message": "Файл создан более новой версией расширения"
+    },
+    "error_sync": {
+        "message": "Синхронизация не удалась"
+    },
+    "error_generic": {
+        "message": "Что-то пошло не так"
+    },
+    "error_progress_unavailable": {
+        "message": "Прогресс для этой страницы недоступен"
+    },
+    "state_unread": {
+        "message": "Не начато"
+    },
+    "state_in_progress": {
+        "message": "В процессе"
+    },
+    "state_finished": {
+        "message": "Завершено"
+    },
+    "state_untitled": {
+        "message": "Без названия"
+    },
+    "state_saved": {
+        "message": "Сохранено"
+    },
+    "state_saving": {
+        "message": "Сохранение…"
+    },
+    "confirm_delete_forever_title": {
+        "message": "Удалить навсегда?"
+    },
+    "confirm_clear_trash_title": {
+        "message": "Очистить корзину?"
+    },
+    "common_cancel": {
+        "message": "Отмена"
+    },
+    "common_confirm": {
+        "message": "Подтвердить"
+    },
+    "common_close": {
+        "message": "Закрыть"
+    },
+    "common_delete": {
+        "message": "Удалить"
+    },
+    "common_save": {
+        "message": "Сохранить"
+    },
+    "common_retry": {
+        "message": "Повторить"
+    },
+    "common_yes": {
+        "message": "Да"
+    },
+    "common_no": {
+        "message": "Нет"
+    },
+    "common_ok": {
+        "message": "ОК"
+    },
+    "common_search": {
+        "message": "Поиск"
+    },
+    "common_all": {
+        "message": "Все"
+    },
+    "common_loading": {
+        "message": "Загрузка…"
+    },
+    "common_more": {
+        "message": "Ещё"
+    },
+    "common_copy": {
+        "message": "Копировать"
+    },
+    "common_copied": {
+        "message": "Скопировано"
+    },
+    "common_dismiss": {
+        "message": "Скрыть"
+    },
+    "common_undo": {
+        "message": "Отменить"
+    },
+    "common_settings": {
+        "message": "Настройки"
+    },
+    "common_archive": {
+        "message": "Архив"
+    },
+    "common_trash": {
+        "message": "Корзина"
+    },
+    "common_help": {
+        "message": "Справка"
+    },
+    "common_version": {
+        "message": "Версия"
+    },
+    "common_license": {
+        "message": "Лицензия"
+    },
+    "common_today": {
+        "message": "Сегодня"
+    },
+    "common_yesterday": {
+        "message": "Вчера"
+    },
+    "common_reset_filters": {
+        "message": "Сбросить фильтры"
+    },
+    "common_confirm_delete": {
+        "message": "Вы уверены?"
+    },
+    "menu_save_page": {
+        "message": "Сохранить в Read Later"
+    },
+    "menu_save_link": {
+        "message": "Сохранить ссылку в Read Later"
+    },
+    "popup_action_local_only": {
+        "message": "Только локально"
+    },
+    "popup_action_sync": {
+        "message": "Синхронизировать"
+    },
+    "popup_action_add_tag": {
+        "message": "Добавить тег"
+    },
+    "row_tags_label": {
+        "message": "Теги"
+    },
+    "options_sites_enable": {
+        "message": "Включить прогресс для этого сайта"
+    },
+    "options_save_all_tabs": {
+        "message": "Сохранить все вкладки окна"
+    },
+    "options_save_all_tabs_confirm": {
+        "message": "Сохранить все вкладки этого окна? Служебные страницы пропускаются."
+    },
+    "options_save_all_tabs_report": {
+        "message": "Сохранено {saved}, пропущено {skipped}"
+    }
+}

@@ -1,0 +1,237 @@
+/*
+ * Shared tokens and palette for every Read Later surface: popup, archive page
+ * and settings page. Interface components use `--rl-*` variables only.
+ *
+ * The palette is owned by `modules/ui/theme.js`, which sets `data-theme` on
+ * `<html>` to `light` or `dark`. `system` is resolved before it reaches the
+ * document; the media query below is a fallback for the first paint.
+ */
+
+:root {
+    color-scheme: light;
+
+    /* Surfaces: soft warm grey-beige. */
+    --rl-bg: #f4f2ed;
+    --rl-surface: #fffdf9;
+    --rl-surface-subtle: #efece5;
+    --rl-surface-raised: #ffffff;
+    --rl-selected: #eae5db;
+    --rl-overlay: rgb(31 29 26 / 40%);
+
+    /* Lines and text. */
+    --rl-border: #ded9cf;
+    --rl-border-strong: #a8a29a;
+    --rl-text: #23211e;
+    --rl-muted: #625e57;
+
+    /* Accent: warm terracotta, readable on the beige surface. */
+    --rl-accent: #a8461f;
+    --rl-accent-hover: #8a3815;
+    --rl-accent-soft: #f6e7dd;
+    --rl-accent-contrast: #ffffff;
+    --rl-focus-ring: 0 0 0 3px rgb(168 70 31 / 25%);
+
+    /* Semantic colours. */
+    --rl-success: #1f6b38;
+    --rl-warning: #8a5b00;
+    --rl-error: #b3261e;
+    --rl-video: #1f5fa8;
+    --rl-local: #6b655c;
+
+    --rl-shadow: 0 6px 18px rgb(35 33 30 / 12%);
+    --rl-radius: 8px;
+    --rl-radius-sm: 5px;
+
+    --rl-font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
+    --rl-font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, monospace;
+
+    --rl-space-1: 4px;
+    --rl-space-2: 8px;
+    --rl-space-3: 12px;
+    --rl-space-4: 16px;
+    --rl-space-5: 24px;
+
+    --rl-row-height: 64px;
+    --rl-row-padding: 10px 12px;
+    --rl-font-size: 13px;
+    --rl-motion: 120ms;
+
+    --rl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23625e57' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+    accent-color: var(--rl-accent);
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Surfaces: graphite. */
+    --rl-bg: #202226;
+    --rl-surface: #282b30;
+    --rl-surface-subtle: #2f3339;
+    --rl-surface-raised: #3a3e45;
+    --rl-selected: #383c43;
+    --rl-overlay: rgb(8 9 11 / 60%);
+
+    --rl-border: #3c4047;
+    --rl-border-strong: #767b83;
+    --rl-text: #e9e7e2;
+    --rl-muted: #aaa69f;
+
+    --rl-accent: #e88a5e;
+    --rl-accent-hover: #f2a37c;
+    --rl-accent-soft: #3b2c25;
+    --rl-accent-contrast: #24211e;
+    --rl-focus-ring: 0 0 0 3px rgb(232 138 94 / 30%);
+
+    --rl-success: #7fd6a2;
+    --rl-warning: #e5b955;
+    --rl-error: #ff8a80;
+    --rl-video: #8db9f0;
+    --rl-local: #b3aea6;
+
+    --rl-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+    --rl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aaa69f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+
+        --rl-bg: #202226;
+        --rl-surface: #282b30;
+        --rl-surface-subtle: #2f3339;
+        --rl-surface-raised: #3a3e45;
+        --rl-selected: #383c43;
+        --rl-overlay: rgb(8 9 11 / 60%);
+        --rl-border: #3c4047;
+        --rl-border-strong: #767b83;
+        --rl-text: #e9e7e2;
+        --rl-muted: #aaa69f;
+        --rl-accent: #e88a5e;
+        --rl-accent-hover: #f2a37c;
+        --rl-accent-soft: #3b2c25;
+        --rl-accent-contrast: #24211e;
+        --rl-focus-ring: 0 0 0 3px rgb(232 138 94 / 30%);
+        --rl-success: #7fd6a2;
+        --rl-warning: #e5b955;
+        --rl-error: #ff8a80;
+        --rl-video: #8db9f0;
+        --rl-local: #b3aea6;
+        --rl-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+        --rl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aaa69f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+}
+
+/* Compact mode (P1): a shorter row, same readable text. */
+:root[data-density="compact"] {
+    --rl-row-height: 48px;
+    --rl-row-padding: 6px 10px;
+    --rl-font-size: 12.5px;
+}
+
+/* Pages built before the token rename still read these names. */
+:root {
+    --accent: var(--rl-accent);
+    --accent-hover: var(--rl-accent-hover);
+    --accent-soft: var(--rl-accent-soft);
+    --accent-contrast: var(--rl-accent-contrast);
+    --background: var(--rl-bg);
+    --surface: var(--rl-surface);
+    --surface-subtle: var(--rl-surface-subtle);
+    --surface-raised: var(--rl-surface-raised);
+    --selected: var(--rl-selected);
+    --border: var(--rl-border);
+    --border-strong: var(--rl-border-strong);
+    --text: var(--rl-text);
+    --muted: var(--rl-muted);
+    --success: var(--rl-success);
+    --warning: var(--rl-warning);
+    --error: var(--rl-error);
+    --video: var(--rl-video);
+    --local: var(--rl-local);
+    --shadow: var(--rl-shadow);
+    --focus-ring: var(--rl-focus-ring);
+    --chevron: var(--rl-chevron);
+    --font-ui: var(--rl-font-ui);
+}
+
+html {
+    font-family: var(--rl-font-ui);
+    font-size: var(--rl-font-size);
+    color: var(--rl-text);
+    background: var(--rl-bg);
+    scrollbar-color: var(--rl-border-strong) transparent;
+}
+
+body {
+    margin: 0;
+    color: var(--rl-text);
+    background: var(--rl-bg);
+}
+
+a {
+    color: var(--rl-accent);
+}
+
+:focus-visible {
+    outline: 2px solid var(--rl-accent);
+    outline-offset: 2px;
+}
+
+/* Text fields and selects show focus with their own border and glow. */
+select,
+textarea,
+input:not([type="checkbox"], [type="radio"], [type="file"]) {
+    transition: border-color var(--rl-motion) ease, box-shadow var(--rl-motion) ease;
+}
+
+select:focus-visible,
+textarea:focus-visible,
+input:not([type="checkbox"], [type="radio"], [type="file"]):focus-visible {
+    outline: none;
+    border-color: var(--rl-accent);
+    box-shadow: var(--rl-focus-ring);
+}
+
+select {
+    height: 34px;
+    padding: 0 30px 0 10px;
+    border: 1px solid var(--rl-border);
+    border-radius: var(--rl-radius-sm);
+    background: var(--rl-surface) var(--rl-chevron) no-repeat right 11px center / 10px 6px;
+    color: var(--rl-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    appearance: none;
+}
+
+select:hover:not(:disabled) {
+    border-color: var(--rl-border-strong);
+}
+
+::selection {
+    background: var(--rl-accent-soft);
+    color: var(--rl-text);
+}
+
+/* Motion is decoration here, never information. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}

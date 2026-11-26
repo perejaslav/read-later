@@ -1,0 +1,444 @@
+@import "../modules/styles/theme.css";
+@import "../modules/styles/tooltip.css";
+@import "../modules/styles/frame.css";
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    scroll-padding-top: 120px;
+}
+
+body {
+    min-width: 320px;
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 14px/1.5 var(--font-ui);
+}
+
+button,
+input {
+    font: inherit;
+}
+
+mark {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: inherit;
+}
+
+/* Sidebar: sites in place of Options' sections, popup status bar below. */
+
+.brand {
+    flex: none;
+}
+
+.site-nav {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    margin: 0 -6px;
+    padding: 0 6px 12px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.site-nav .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+}
+
+.site-nav .sidebar-link img {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.site-nav .all-icon {
+    filter: var(--icon-filter);
+}
+
+.site-nav .sidebar-link .site-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.site-nav .sidebar-link.all-sites {
+    margin-bottom: 6px;
+    padding-block: 10px;
+}
+
+.site-nav .sidebar-link.all-sites .site-name,
+.site-nav .sidebar-link.active .site-name {
+    font-weight: 650;
+}
+
+.site-nav .site-count {
+    flex: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.site-nav .sidebar-link.active .site-count {
+    color: inherit;
+}
+
+.site-nav .more-sites {
+    width: 100%;
+    padding: 7px 12px 7px 38px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+}
+
+.site-nav .more-sites:hover {
+    background: var(--surface-subtle);
+    color: var(--text);
+}
+
+.status-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 12px 0 0 12px;
+    box-sizing: content-box;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#count {
+    margin-right: auto;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+}
+
+.count-separator {
+    white-space: pre;
+    opacity: 0.6;
+}
+
+#count[data-format="total"] :is(#row, .count-separator) {
+    display: none;
+}
+
+.status-bar a,
+.status-bar button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.status-bar a:hover,
+.status-bar button:hover {
+    background: var(--selected);
+}
+
+.status-bar img {
+    width: 16px;
+    height: 16px;
+    filter: var(--icon-filter);
+}
+
+/* Search stays at the top; date headings stick below it. */
+
+.search-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin-top: -24px;
+    padding: 16px 0 12px;
+    background: var(--background);
+}
+
+.search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 11px;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.search input {
+    width: 100%;
+    height: 34px;
+    padding: 0 34px 0 32px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+}
+
+.search input:hover:not(:disabled) {
+    border-color: var(--border-strong);
+}
+
+.search input::placeholder {
+    color: var(--muted);
+}
+
+.search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.search kbd {
+    position: absolute;
+    right: 8px;
+    min-width: 18px;
+    padding: 0 5px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font: 11px/16px var(--font-ui);
+    text-align: center;
+    pointer-events: none;
+}
+
+.search input:focus ~ kbd,
+.search input:not(:placeholder-shown) ~ kbd {
+    display: none;
+}
+
+/* Date groups: Options section headings over Options cards. */
+
+.archive-group {
+    padding-bottom: 28px;
+}
+
+.archive-group .section-heading {
+    position: sticky;
+    top: 62px;
+    z-index: 4;
+    padding-top: 8px;
+    background: var(--background);
+}
+
+.archive-group h2 {
+    margin: 0;
+}
+
+/* Rows: the popup's reading list, with the URL under each title. */
+
+.archive-list {
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+}
+
+.archive-item {
+    display: flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 5px;
+}
+
+.archive-item.active {
+    background: var(--selected);
+}
+
+.archive-item img {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    padding: 1px;
+    box-sizing: content-box;
+    cursor: pointer;
+}
+
+.archive-item img[data-delete-action] {
+    filter: var(--icon-filter);
+    opacity: 0.8;
+}
+
+.archive-item img[data-delete-action]:hover {
+    opacity: 1;
+}
+
+.item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.item-title,
+.item-url {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.item-title {
+    color: var(--text);
+    line-height: 22px;
+    text-decoration: none;
+    cursor: default;
+}
+
+.item-title.url-only {
+    color: var(--muted);
+}
+
+.item-url {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.percent {
+    flex: none;
+    padding-left: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+}
+
+.percent.scroll {
+    color: var(--accent);
+}
+
+.active .percent.scroll {
+    color: var(--accent-hover);
+}
+
+.percent.video {
+    color: var(--video);
+}
+
+.load-sentinel {
+    height: 1px;
+}
+
+.empty-state {
+    padding: 28px 24px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.empty-state strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* Same floating message as Options' save status. */
+
+.toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+    max-width: min(420px, calc(100vw - 48px));
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-size: 13px;
+}
+
+.toast:empty {
+    display: none;
+}
+
+.toast.error {
+    color: var(--error);
+}
+
+.undo-toast {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 6px 6px 14px;
+}
+
+.undo-toast button {
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 650;
+}
+
+.undo-toast button:hover {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+}
+
+body:has(#pageStatus:not(:empty)) .undo-toast {
+    bottom: 76px;
+}
+
+@media (max-width: 860px) {
+    /* The top bar scrolls away so search and headings can stick. */
+    .sidebar {
+        position: static;
+    }
+
+    .site-nav {
+        flex: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .site-nav .sidebar-link,
+    .site-nav .sidebar-link.all-sites {
+        margin: 0;
+        padding: 7px 10px;
+    }
+
+    .site-nav .more-sites {
+        flex: none;
+        width: auto;
+        padding: 7px 10px;
+    }
+
+    .status-bar {
+        margin-top: 10px;
+        padding-top: 8px;
+    }
+}

@@ -173,4 +173,15 @@
 
 ## Что построили таски
 
-(заполняется по ходу сборки — здесь только то, что нужно знать следующему таску)
+### T01 — каркас
+
+- `modules/domain/url.js`: `canonicalizeUrl(raw) → {ok:true,url,canonicalKey,domain} | {ok:false,code,message}` (коды `empty`, `invalid`, `unsupported-scheme`, `credentials`), `isCanonicalUrlError(r)`, `youtubeVideoId(url)`, `TRACKING_PARAMS`.
+- `modules/domain/item.js`: `newItem({url,title,now,deviceId}) → Promise<Item>`, `itemId(key)`, `applyStatus(item,status,{now,deviceId})`, `bumpGroup`, `touchProgress(item,progress,{now,deviceId})`, `compareVersion(a,b)`, `progressPercent(item)` (≈ `null` без данных, `FINISHED_PERCENT = 98`), `isTrashExpired(item,{now,trashDays})`, `undoEntryFor(item,{now,ttlMs})`, `STATUS`, `GROUPS`, `DAY_MS`, `UNDO_TTL_MS`, `DEFAULT_TRASH_DAYS`.
+- `modules/domain/query.js`: `matchesQuery(item,search)`, `filterItems(items,{section,filter,search,type,progress,source,date,now})`, `sortItems(items,sort,dir)`, `countItems(items)`.
+- `modules/ui/i18n.js`: `initI18n({lang,browserLang,fetchImpl,getUrl})`, `t(key,params)`, `resolveLang(pref,browserLang)`, `currentLang()`, `applyI18n(root)`.
+- `modules/ui/theme.js`: `applyTheme(pref,{root,media})`, `resolveTheme(pref,prefersDark)`, `watchTheme(pref,cb,opts)`, `applyDensity(density,root)`.
+- `modules/ui/dom.js`: `el(tag,props,children)`, `clear(node)`, `fragment(children)`.
+- Команды: `bun run key|icons|build|zip`; `bun run check` = typecheck + lint + test; тест исключает `options/importValidation.test.mjs` и `tests/release-package.test.mjs` (устаревшие, проверяют снятое поведение и заменённый `release.sh`).
+- Manifest: команда сохранения называется `save-page`, `key` свой (id `jabgdibmangjmedpglfgfdhfchfbgiml`), приватный ключ вне репозитория.
+- tsconfig пока исключает `background/`, `modules/chrome/`, `modules/localStore/`, `content/pagePosition.js` — их перепишут T03/T07/T08; после этого исключения снять.
+

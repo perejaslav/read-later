@@ -1,0 +1,29 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": ["chrome"],
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": false,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true
+    },
+    "include": [
+        "modules/**/*.js",
+        "background/**/*.js",
+        "content/**/*.js"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist",
+        "modules/libraries",
+        "modules/chrome",
+        "modules/localStore",
+        "background",
+        "content/pagePosition.js"
+    ]
+}

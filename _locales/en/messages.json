@@ -1,0 +1,742 @@
+{
+    "ext_name": {
+        "message": "Read Later",
+        "description": "Extension name shown in Chrome."
+    },
+    "ext_description": {
+        "message": "A temporary reading list with reading and video progress, an archive, a trash and optional Chrome Sync.",
+        "description": "Extension description shown in Chrome."
+    },
+    "popup_title": {
+        "message": "Read Later"
+    },
+    "popup_counter": {
+        "message": "Queue: {n}"
+    },
+    "popup_save_current": {
+        "message": "Save current page"
+    },
+    "popup_search_placeholder": {
+        "message": "Search the queue"
+    },
+    "popup_filter_all": {
+        "message": "All"
+    },
+    "popup_filter_unread": {
+        "message": "Unread"
+    },
+    "popup_filter_in_progress": {
+        "message": "In progress"
+    },
+    "popup_filter_video": {
+        "message": "Video"
+    },
+    "popup_filter_pinned": {
+        "message": "Pinned"
+    },
+    "popup_empty_title": {
+        "message": "Nothing here yet"
+    },
+    "popup_empty_hint": {
+        "message": "Save a page from the menu, with the button above or with {shortcut}"
+    },
+    "popup_empty_search": {
+        "message": "Nothing found"
+    },
+    "popup_empty_search_hint": {
+        "message": "Change the request or reset the filters"
+    },
+    "popup_empty_filter": {
+        "message": "Nothing matches this filter"
+    },
+    "popup_footer_archive": {
+        "message": "Archive"
+    },
+    "popup_footer_settings": {
+        "message": "Settings"
+    },
+    "popup_footer_help": {
+        "message": "Help"
+    },
+    "popup_action_open": {
+        "message": "Open"
+    },
+    "popup_action_open_new": {
+        "message": "Open in a new tab"
+    },
+    "popup_action_open_background": {
+        "message": "Open in the background"
+    },
+    "popup_action_archive": {
+        "message": "Archive"
+    },
+    "popup_action_unarchive": {
+        "message": "Back to the queue"
+    },
+    "popup_action_trash": {
+        "message": "Move to trash"
+    },
+    "popup_action_restore": {
+        "message": "Restore"
+    },
+    "popup_action_delete_forever": {
+        "message": "Delete forever"
+    },
+    "popup_action_pin": {
+        "message": "Pin"
+    },
+    "popup_action_unpin": {
+        "message": "Unpin"
+    },
+    "popup_action_copy": {
+        "message": "Copy link"
+    },
+    "popup_saved": {
+        "message": "Saved"
+    },
+    "popup_save_failed": {
+        "message": "Could not save"
+    },
+    "popup_saving": {
+        "message": "Saving…"
+    },
+    "popup_restored_inbox": {
+        "message": "Back in the queue — Undo"
+    },
+    "popup_trashed": {
+        "message": "Deleted — Undo"
+    },
+    "popup_archived": {
+        "message": "Archived — Undo"
+    },
+    "popup_undo_stale": {
+        "message": "Nothing to undo: the record changed"
+    },
+    "popup_progress_unavailable": {
+        "message": "Progress unavailable"
+    },
+    "popup_progress_finished": {
+        "message": "Finished"
+    },
+    "row_saved_at": {
+        "message": "Saved {when}"
+    },
+    "row_domain_unknown": {
+        "message": "No domain"
+    },
+    "row_status_label": {
+        "message": "Storage state"
+    },
+    "status_local": {
+        "message": "Local"
+    },
+    "status_pending": {
+        "message": "Waiting to sync"
+    },
+    "status_synced": {
+        "message": "In Chrome Sync storage"
+    },
+    "status_error": {
+        "message": "Sync error"
+    },
+    "status_disabled": {
+        "message": "Sync is off"
+    },
+    "status_local_reason_too_large": {
+        "message": "Too large for Chrome Sync"
+    },
+    "status_local_reason_quota": {
+        "message": "Out of Chrome Sync space"
+    },
+    "sync_now": {
+        "message": "Sync now"
+    },
+    "sync_last_at": {
+        "message": "Last sync: {when}"
+    },
+    "sync_never": {
+        "message": "Sync has not run yet"
+    },
+    "sync_note": {
+        "message": "“In Chrome Sync storage” means Chrome accepted the record; delivery to another device is not confirmed."
+    },
+    "time_just_now": {
+        "message": "just now"
+    },
+    "time_minutes_ago": {
+        "message": "{n} min ago"
+    },
+    "time_hours_ago": {
+        "message": "{n} h ago"
+    },
+    "time_days_ago": {
+        "message": "{n} d ago"
+    },
+    "archive_title": {
+        "message": "Read Later — all records"
+    },
+    "archive_tab_inbox": {
+        "message": "Queue"
+    },
+    "archive_tab_archived": {
+        "message": "Archive"
+    },
+    "archive_tab_trashed": {
+        "message": "Trash"
+    },
+    "archive_search_placeholder": {
+        "message": "Search title, URL, domain and tags"
+    },
+    "archive_filter_type": {
+        "message": "Type"
+    },
+    "archive_filter_type_all": {
+        "message": "Any"
+    },
+    "archive_filter_type_article": {
+        "message": "Articles"
+    },
+    "archive_filter_type_video": {
+        "message": "Video"
+    },
+    "archive_filter_progress": {
+        "message": "Progress"
+    },
+    "archive_filter_progress_all": {
+        "message": "Any"
+    },
+    "archive_filter_progress_unread": {
+        "message": "Not started"
+    },
+    "archive_filter_progress_in_progress": {
+        "message": "In progress"
+    },
+    "archive_filter_progress_finished": {
+        "message": "Finished"
+    },
+    "archive_filter_source": {
+        "message": "Storage"
+    },
+    "archive_filter_source_all": {
+        "message": "Any"
+    },
+    "archive_filter_source_local": {
+        "message": "Local"
+    },
+    "archive_filter_source_pending": {
+        "message": "Pending"
+    },
+    "archive_filter_source_synced": {
+        "message": "Chrome Sync"
+    },
+    "archive_filter_source_error": {
+        "message": "Error"
+    },
+    "archive_filter_date": {
+        "message": "Date"
+    },
+    "archive_filter_date_all": {
+        "message": "All time"
+    },
+    "archive_filter_date_today": {
+        "message": "Last 24 hours"
+    },
+    "archive_filter_date_week": {
+        "message": "Last 7 days"
+    },
+    "archive_filter_date_month": {
+        "message": "Last 30 days"
+    },
+    "archive_filter_date_year": {
+        "message": "Last year"
+    },
+    "archive_sort_created": {
+        "message": "Date added"
+    },
+    "archive_sort_opened": {
+        "message": "Last opened"
+    },
+    "archive_sort_title": {
+        "message": "Title"
+    },
+    "archive_sort_progress": {
+        "message": "Progress"
+    },
+    "archive_sort_dir_asc": {
+        "message": "Ascending"
+    },
+    "archive_sort_dir_desc": {
+        "message": "Descending"
+    },
+    "archive_empty": {
+        "message": "Nothing here yet"
+    },
+    "archive_empty_search": {
+        "message": "Nothing matches this search"
+    },
+    "archive_load_more": {
+        "message": "Show more"
+    },
+    "archive_total": {
+        "message": "{n} in total"
+    },
+    "archive_clear_trash": {
+        "message": "Empty the trash"
+    },
+    "archive_clear_trash_confirm": {
+        "message": "Delete every record in the trash forever? This cannot be undone."
+    },
+    "archive_delete_forever_confirm": {
+        "message": "Delete this record forever? This cannot be undone."
+    },
+    "archive_bulk_archive": {
+        "message": "Archive"
+    },
+    "archive_bulk_trash": {
+        "message": "Move to trash"
+    },
+    "archive_bulk_restore": {
+        "message": "Restore"
+    },
+    "archive_selected": {
+        "message": "{n} selected"
+    },
+    "archive_group_by_domain": {
+        "message": "Group by site"
+    },
+    "options_title": {
+        "message": "Read Later settings"
+    },
+    "options_section_general": {
+        "message": "General"
+    },
+    "options_section_sites": {
+        "message": "Sites"
+    },
+    "options_section_storage": {
+        "message": "Storage"
+    },
+    "options_section_data": {
+        "message": "Data"
+    },
+    "options_section_about": {
+        "message": "About"
+    },
+    "options_theme": {
+        "message": "Theme"
+    },
+    "options_theme_system": {
+        "message": "System"
+    },
+    "options_theme_light": {
+        "message": "Light"
+    },
+    "options_theme_dark": {
+        "message": "Dark"
+    },
+    "options_language": {
+        "message": "Language"
+    },
+    "options_language_auto": {
+        "message": "Browser language"
+    },
+    "options_language_en": {
+        "message": "English"
+    },
+    "options_language_ru": {
+        "message": "Russian"
+    },
+    "options_density": {
+        "message": "Density"
+    },
+    "options_density_comfortable": {
+        "message": "Comfortable"
+    },
+    "options_density_compact": {
+        "message": "Compact"
+    },
+    "options_open_mode": {
+        "message": "Open records"
+    },
+    "options_open_mode_current": {
+        "message": "In the current tab"
+    },
+    "options_open_mode_new_active": {
+        "message": "In a new active tab"
+    },
+    "options_open_mode_background": {
+        "message": "In a new background tab"
+    },
+    "options_vim": {
+        "message": "Vim keys"
+    },
+    "options_vim_hint": {
+        "message": "j/k, gg, dd, yy and other sequences in the popup and archive"
+    },
+    "options_physical_keys": {
+        "message": "Physical keys"
+    },
+    "options_physical_keys_hint": {
+        "message": "Use the key position instead of the layout character"
+    },
+    "options_save_and_close": {
+        "message": "Save and close the tab"
+    },
+    "options_save_and_close_hint": {
+        "message": "The tab closes only after a successful save"
+    },
+    "options_track_reading": {
+        "message": "Track reading"
+    },
+    "options_track_reading_hint": {
+        "message": "Keep the position in the text for allowed sites"
+    },
+    "options_track_video": {
+        "message": "Track video"
+    },
+    "options_track_video_hint": {
+        "message": "Keep the playback position for allowed sites"
+    },
+    "options_auto_archive": {
+        "message": "Auto archive"
+    },
+    "options_auto_archive_hint": {
+        "message": "Archive finished records when progress reaches the threshold"
+    },
+    "options_auto_archive_threshold": {
+        "message": "Auto archive threshold, %"
+    },
+    "options_trash_days": {
+        "message": "Keep the trash for, days"
+    },
+    "options_sites_hint": {
+        "message": "Progress is collected only on domains you allow."
+    },
+    "options_sites_add": {
+        "message": "Add a domain"
+    },
+    "options_sites_empty": {
+        "message": "No allowed sites yet"
+    },
+    "options_sites_invalid": {
+        "message": "Enter a domain like example.com"
+    },
+    "options_sites_permission_denied": {
+        "message": "Chrome did not grant access to this site"
+    },
+    "options_sites_remove": {
+        "message": "Remove access"
+    },
+    "options_storage_used": {
+        "message": "Used: {size}"
+    },
+    "options_storage_local_only": {
+        "message": "Records kept locally only"
+    },
+    "options_storage_local_only_empty": {
+        "message": "There are no such records"
+    },
+    "options_sync_enabled": {
+        "message": "Chrome Sync"
+    },
+    "options_sync_disabled_hint": {
+        "message": "Without sync everything works locally"
+    },
+    "options_sync_status": {
+        "message": "Sync status"
+    },
+    "options_data_import": {
+        "message": "Import JSON"
+    },
+    "options_data_import_hint": {
+        "message": "A file up to 25 MiB; a preview is shown before writing"
+    },
+    "options_data_import_merge": {
+        "message": "Merge with current"
+    },
+    "options_data_import_replace": {
+        "message": "Replace everything"
+    },
+    "options_data_import_replace_confirm": {
+        "message": "Replace every record? A backup will be downloaded first."
+    },
+    "options_data_import_report": {
+        "message": "Accepted: {accepted}, skipped: {skipped}, duplicates: {duplicates}, errors: {errors}"
+    },
+    "options_data_export": {
+        "message": "Export"
+    },
+    "options_data_export_json": {
+        "message": "Download JSON"
+    },
+    "options_data_export_html": {
+        "message": "Download HTML"
+    },
+    "options_data_export_csv": {
+        "message": "Download CSV"
+    },
+    "options_data_export_warning": {
+        "message": "HTML and CSV do not keep reading or video progress."
+    },
+    "options_about_source": {
+        "message": "Source project"
+    },
+    "options_about_license_text": {
+        "message": "AGPL-3.0, original author Will B Chang"
+    },
+    "help_title": {
+        "message": "Keys and help"
+    },
+    "help_section_navigation": {
+        "message": "Navigation"
+    },
+    "help_section_actions": {
+        "message": "Actions"
+    },
+    "help_section_sections": {
+        "message": "Sections"
+    },
+    "help_section_misc": {
+        "message": "Misc"
+    },
+    "help_key_j": {
+        "message": "Next record"
+    },
+    "help_key_k": {
+        "message": "Previous record"
+    },
+    "help_key_gg": {
+        "message": "To the top of the list"
+    },
+    "help_key_G": {
+        "message": "To the end of the list"
+    },
+    "help_key_home_end": {
+        "message": "Start and end of the list"
+    },
+    "help_key_enter": {
+        "message": "Open the record"
+    },
+    "help_key_ctrl_enter": {
+        "message": "Open in a new tab"
+    },
+    "help_key_alt_enter": {
+        "message": "Open in a background tab"
+    },
+    "help_key_a": {
+        "message": "Archive"
+    },
+    "help_key_dd": {
+        "message": "Move to trash"
+    },
+    "help_key_u": {
+        "message": "Undo the deletion"
+    },
+    "help_key_yy": {
+        "message": "Copy the link"
+    },
+    "help_key_p": {
+        "message": "Pin or unpin"
+    },
+    "help_key_slash": {
+        "message": "Search"
+    },
+    "help_key_capital_a": {
+        "message": "Open the archive"
+    },
+    "help_key_comma": {
+        "message": "Open settings"
+    },
+    "help_key_question": {
+        "message": "This help"
+    },
+    "help_key_escape": {
+        "message": "Close a menu, clear the search"
+    },
+    "help_vim_off": {
+        "message": "Vim keys are off; arrows, Enter and Tab still work."
+    },
+    "error_empty_url": {
+        "message": "No address given"
+    },
+    "error_invalid_url": {
+        "message": "This does not look like a page address"
+    },
+    "error_unsupported_scheme": {
+        "message": "This kind of page cannot be saved: only http and https are supported"
+    },
+    "error_credentials": {
+        "message": "The address contains a login or password and cannot be saved"
+    },
+    "error_page_not_savable": {
+        "message": "This page cannot be saved"
+    },
+    "error_page_not_savable_hint": {
+        "message": "Chrome does not give extensions access to internal pages, the PDF viewer or the extension store."
+    },
+    "error_storage": {
+        "message": "Could not read the storage"
+    },
+    "error_storage_quota": {
+        "message": "The storage is full"
+    },
+    "error_offline": {
+        "message": "Offline — the record stays local"
+    },
+    "error_permission_denied": {
+        "message": "Permission was not granted"
+    },
+    "error_import_invalid": {
+        "message": "The file does not look like a Read Later export"
+    },
+    "error_import_too_large": {
+        "message": "The file is larger than 25 MiB"
+    },
+    "error_import_version": {
+        "message": "The file was created by a newer version of the extension"
+    },
+    "error_sync": {
+        "message": "Sync failed"
+    },
+    "error_generic": {
+        "message": "Something went wrong"
+    },
+    "error_progress_unavailable": {
+        "message": "Progress is unavailable for this page"
+    },
+    "state_unread": {
+        "message": "Not started"
+    },
+    "state_in_progress": {
+        "message": "In progress"
+    },
+    "state_finished": {
+        "message": "Finished"
+    },
+    "state_untitled": {
+        "message": "Untitled"
+    },
+    "state_saved": {
+        "message": "Saved"
+    },
+    "state_saving": {
+        "message": "Saving…"
+    },
+    "confirm_delete_forever_title": {
+        "message": "Delete forever?"
+    },
+    "confirm_clear_trash_title": {
+        "message": "Empty the trash?"
+    },
+    "common_cancel": {
+        "message": "Cancel"
+    },
+    "common_confirm": {
+        "message": "Confirm"
+    },
+    "common_close": {
+        "message": "Close"
+    },
+    "common_delete": {
+        "message": "Delete"
+    },
+    "common_save": {
+        "message": "Save"
+    },
+    "common_retry": {
+        "message": "Retry"
+    },
+    "common_yes": {
+        "message": "Yes"
+    },
+    "common_no": {
+        "message": "No"
+    },
+    "common_ok": {
+        "message": "OK"
+    },
+    "common_search": {
+        "message": "Search"
+    },
+    "common_all": {
+        "message": "All"
+    },
+    "common_loading": {
+        "message": "Loading…"
+    },
+    "common_more": {
+        "message": "More"
+    },
+    "common_copy": {
+        "message": "Copy"
+    },
+    "common_copied": {
+        "message": "Copied"
+    },
+    "common_dismiss": {
+        "message": "Dismiss"
+    },
+    "common_undo": {
+        "message": "Undo"
+    },
+    "common_settings": {
+        "message": "Settings"
+    },
+    "common_archive": {
+        "message": "Archive"
+    },
+    "common_trash": {
+        "message": "Trash"
+    },
+    "common_help": {
+        "message": "Help"
+    },
+    "common_version": {
+        "message": "Version"
+    },
+    "common_license": {
+        "message": "License"
+    },
+    "common_today": {
+        "message": "Today"
+    },
+    "common_yesterday": {
+        "message": "Yesterday"
+    },
+    "common_reset_filters": {
+        "message": "Reset filters"
+    },
+    "common_confirm_delete": {
+        "message": "Are you sure?"
+    },
+    "menu_save_page": {
+        "message": "Save to Read Later"
+    },
+    "menu_save_link": {
+        "message": "Save link to Read Later"
+    },
+    "popup_action_local_only": {
+        "message": "Local only"
+    },
+    "popup_action_sync": {
+        "message": "Sync"
+    },
+    "popup_action_add_tag": {
+        "message": "Add a tag"
+    },
+    "row_tags_label": {
+        "message": "Tags"
+    },
+    "options_sites_enable": {
+        "message": "Enable progress for this site"
+    },
+    "options_save_all_tabs": {
+        "message": "Save all tabs in this window"
+    },
+    "options_save_all_tabs_confirm": {
+        "message": "Save every tab of this window? Internal pages are skipped."
+    },
+    "options_save_all_tabs_report": {
+        "message": "Saved {saved}, skipped {skipped}"
+    }
+}

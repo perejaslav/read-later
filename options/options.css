@@ -1,0 +1,262 @@
+@import "../modules/styles/theme.css";
+@import "../modules/styles/tooltip.css";
+@import "../modules/styles/frame.css";
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-padding-top: 56px;
+}
+
+body {
+    min-width: 320px;
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 14px/1.5 var(--font-ui);
+}
+
+button,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    cursor: pointer;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
+.secondary-button {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.secondary-button:hover:not(:disabled),
+.secondary-button:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-subtle);
+}
+
+h1 {
+    margin-bottom: 8px;
+    font-size: 32px;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+}
+
+/* Save errors and warnings float in view, like the Archive undo toast. */
+#optionsStatus {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+    max-width: min(420px, calc(100vw - 48px));
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-size: 13px;
+}
+
+#optionsStatus:empty {
+    display: none;
+}
+
+.status-text.success {
+    color: var(--success);
+}
+
+.status-text.warning {
+    color: var(--warning);
+}
+
+.status-text.error {
+    color: var(--error);
+}
+
+.action-row,
+.export-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.action-row input[type="file"] {
+    display: none;
+}
+
+.file-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Import sits at the end of the row, after the chosen file name. */
+#importButton {
+    margin-left: auto;
+}
+
+.drop-zone {
+    position: relative;
+    border-radius: 7px;
+}
+
+.drop-zone.is-dragging #jsonInput {
+    border-color: var(--accent);
+    border-style: dashed;
+    background: var(--accent-soft);
+    box-shadow: var(--focus-ring);
+}
+
+#jsonInput,
+#json-output {
+    width: 100%;
+    min-height: 200px;
+    margin: 0 0 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface-subtle);
+    color: var(--text);
+    font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    overflow: auto;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+#jsonInput {
+    resize: vertical;
+}
+
+#json-output {
+    max-height: 360px;
+    margin-bottom: 0;
+}
+
+.import-result {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: var(--surface-subtle);
+    font-size: 13px;
+}
+
+.import-result p {
+    margin: 0;
+}
+
+.import-result[data-type="success"] p {
+    color: var(--success);
+}
+
+.import-result[data-type="warning"] p {
+    color: var(--warning);
+}
+
+.import-result[data-type="error"] p {
+    color: var(--error);
+}
+
+.import-result details {
+    margin-top: 6px;
+    color: var(--muted);
+}
+
+.import-result summary {
+    width: fit-content;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.import-result ul {
+    max-height: 180px;
+    margin: 6px 0 0;
+    padding-left: 18px;
+    overflow-y: auto;
+    font-size: 12px;
+}
+
+.import-result li span {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+#copy {
+    min-width: 72px;
+}
+
+#copy.is-done {
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.export-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.section-title-group {
+    min-width: 0;
+}
+
+.section-summary {
+    margin-top: 6px;
+    color: var(--text) !important;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.export-actions {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 860px) {
+    html {
+        scroll-padding-top: 150px;
+    }
+}
+
+@media (max-width: 680px) {
+    .export-heading {
+        display: block;
+    }
+
+    .export-actions {
+        margin-top: 14px;
+    }
+
+    .export-actions {
+        flex-wrap: wrap;
+    }
+}

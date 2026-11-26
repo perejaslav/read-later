@@ -1,0 +1,25 @@
+@import "../modules/styles/theme.css";
+@import "../modules/styles/tooltip.css";
+@import "reading-list/reading-list.css";
+@import "status-bar/status-bar.css";
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    width: 400px;
+    background: var(--surface);
+    color: var(--text);
+    font: 14px/1.5 var(--font-ui);
+}
+
+::-webkit-scrollbar {
+    display: none;
+}
+
+html {
+    background: var(--surface);
+}

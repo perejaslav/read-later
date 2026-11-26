@@ -1,0 +1,26 @@
+{
+    "name": "read-later",
+    "version": "1.0.0",
+    "description": "Read Later — a temporary reading list for Chrome with reading and video progress, archive, trash and optional Chrome Sync.",
+    "private": true,
+    "type": "module",
+    "license": "AGPL-3.0",
+    "author": "Will B Chang (original work); Read Later fork contributors",
+    "scripts": {
+        "check": "bun run typecheck && bun run lint && bun run test",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "test": "bun test --path-ignore-patterns options/importValidation.test.mjs --path-ignore-patterns tests/release-package.test.mjs",
+        "build": "bun scripts/build.mjs",
+        "zip": "bun scripts/zip.mjs",
+        "icons": "bun scripts/icons.mjs",
+        "key": "bun scripts/key.mjs"
+    },
+    "devDependencies": {
+        "@types/chrome": "0.0.268",
+        "eslint": "9.4.0",
+        "fake-indexeddb": "^6.0.0",
+        "playwright": "^1.50.0",
+        "typescript": "^5.9.0"
+    }
+}

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="color-scheme" content="light dark">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Read Later Options</title>
+    <link href="options.css" rel="stylesheet">
+    <script src="options.js" type="module"></script>
+</head>
+<body>
+<div class="settings-app">
+    <aside class="sidebar">
+        <a class="brand" href="#general" aria-label="Read Later options">
+            <img src="../icons/logo-orange48x48.png" alt="">
+            <span>
+                <strong>Read Later</strong>
+                <small>Options</small>
+            </span>
+        </a>
+
+        <nav class="sidebar-nav" aria-label="Options sections">
+            <a class="sidebar-link active" href="#general" aria-current="page">
+                <span>General</span>
+            </a>
+            <a class="sidebar-link" href="#archive">
+                <span>Archive</span>
+            </a>
+            <a class="sidebar-link" href="#storage">
+                <span>Storage</span>
+            </a>
+            <a class="sidebar-link" href="#import">
+                <span>Import</span>
+            </a>
+            <a class="sidebar-link" href="#export">
+                <span>Export</span>
+            </a>
+        </nav>
+    </aside>
+
+    <main class="content">
+        <header class="content-header">
+            <h1 class="visually-hidden">Options</h1>
+            <span id="optionsStatus" class="status-text" role="status" aria-live="polite"></span>
+        </header>
+
+        <section id="general" class="settings-section" aria-labelledby="general-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="general-title">General</h2>
+                </div>
+            </header>
+
+            <div class="option-list">
+                <label class="option-row" for="itemNewTab">
+                    <input class="option-control" id="itemNewTab" name="itemNewTab" type="checkbox" role="switch">
+                    <span>
+                        <strong>Open reading list items in a new tab</strong>
+                        <small id="itemNewTabHint">Hold <kbd>Alt</kbd> to open in <span>a new tab</span>.</small>
+                    </span>
+                </label>
+
+                <label class="option-row" for="keepSavedTab">
+                    <input class="option-control" id="keepSavedTab" name="keepSavedTab" type="checkbox" role="switch">
+                    <span>
+                        <strong>Keep the tab open after saving</strong>
+                        <small>The Read Later icon shows “done” instead of closing the tab.</small>
+                    </span>
+                </label>
+
+                <div class="select-row top-level">
+                    <label for="itemHoverMode">
+                        <strong>When hovering a reading-list item</strong>
+                        <small id="itemHoverModeHint"></small>
+                    </label>
+                    <select class="option-control" id="itemHoverMode" name="itemHoverMode">
+                        <option value="mixed">Automatic by title length</option>
+                        <option value="details">Show title and URL</option>
+                        <option value="title">Scroll title in place</option>
+                        <option value="never">No hover effect</option>
+                    </select>
+                </div>
+
+                <div class="select-row top-level">
+                    <span class="row-label" id="selectedItemIconModeLabel">
+                        <strong>Show delete icon for selected item</strong>
+                        <small>The selected item's icon turns into a delete button.</small>
+                    </span>
+                    <div class="segmented" role="radiogroup" aria-labelledby="selectedItemIconModeLabel">
+                        <label data-tooltip="With mouse and keyboard"><input class="option-control" type="radio" name="selectedItemIconMode" value="always"><span data-label="Always">Always</span></label>
+                        <label data-tooltip="Only when selected with the mouse"><input class="option-control" type="radio" name="selectedItemIconMode" value="mixed"><span data-label="Mouse">Mouse</span></label>
+                        <label><input class="option-control" type="radio" name="selectedItemIconMode" value="never"><span data-label="Never">Never</span></label>
+                    </div>
+                </div>
+
+                <div class="select-row top-level">
+                    <span class="row-label" id="countFormatLabel">
+                        <strong>Reading list count</strong>
+                        <small>Shown at the bottom of the popup.</small>
+                    </span>
+                    <div class="segmented" role="radiogroup" aria-labelledby="countFormatLabel">
+                        <label><input class="option-control" type="radio" name="countFormat" value="slash"><span data-label="1 / 12">1 / 12</span></label>
+                        <label><input class="option-control" type="radio" name="countFormat" value="colon"><span data-label="1:12">1:12</span></label>
+                        <label><input class="option-control" type="radio" name="countFormat" value="total"><span data-label="12">12</span></label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="archive" class="settings-section" aria-labelledby="archive-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="archive-title">Archive</h2>
+                    <p>Archived items are stored on this computer.</p>
+                </div>
+            </header>
+
+            <div class="option-list">
+                <label class="option-row" for="archiveMode">
+                    <input class="option-control" id="archiveMode" name="archiveMode" type="checkbox" role="switch">
+                    <span>
+                        <strong>Keep a reading list archive</strong>
+                        <small>Saved items remain available in Archive.</small>
+                    </span>
+                </label>
+
+                <div class="select-row">
+                    <label for="archiveRetentionDays">
+                        <strong>Delete archived items older than</strong>
+                        <small>Maximum 10,000 items.</small>
+                    </label>
+                    <select class="option-control" id="archiveRetentionDays" name="archiveRetentionDays">
+                        <option value="0">Never</option>
+                        <option value="7">1 week</option>
+                        <option value="30">1 month</option>
+                        <option value="90">3 months</option>
+                        <option value="180">6 months</option>
+                        <option value="365">1 year</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section id="storage" class="settings-section" aria-labelledby="storage-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="storage-title">Storage</h2>
+                    <p>Items sync with Chrome. When Chrome Sync is full, they stay on this computer and sync once space frees up.</p>
+                </div>
+            </header>
+
+            <div class="card card-body">
+                <p id="storageStatus" class="status-text" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+
+        <section id="import" class="settings-section" aria-labelledby="import-title">
+            <header class="section-heading">
+                <div>
+                    <h2 id="import-title">Import</h2>
+                    <p>Paste or drop a JSON or JSONL export. Items with the same URL are updated.</p>
+                </div>
+            </header>
+
+            <div class="card card-body">
+                <div id="importDrop" class="drop-zone">
+                    <textarea id="jsonInput" spellcheck="false" aria-label="Reading list to import"
+                        placeholder="Paste JSON or JSONL here, or drop a file."></textarea>
+                </div>
+
+                <div class="action-row">
+                    <label for="fileInput" class="button secondary-button">
+                        Choose file…
+                        <input type="file" id="fileInput" accept=".json,.jsonl,.ndjson,.txt">
+                    </label>
+                    <span id="fileName" class="muted-text file-name"></span>
+                    <button id="importButton" type="button" disabled>Import</button>
+                </div>
+
+                <div id="importResult" class="import-result" hidden>
+                    <p id="importStatus" role="status" aria-live="polite"></p>
+                    <details id="importSkipped" hidden>
+                        <summary></summary>
+                        <ul></ul>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <section id="export" class="settings-section" aria-labelledby="export-title">
+            <header class="section-heading export-heading">
+                <div class="section-title-group">
+                    <div>
+                        <h2 id="export-title">Export</h2>
+                        <p>Export the active reading list as JSON or JSONL.</p>
+                        <p id="exportSummary" class="section-summary">Loading reading list…</p>
+                    </div>
+                </div>
+                <div class="export-actions">
+<div class="segmented" role="radiogroup" aria-label="Export format">
+                        <label><input type="radio" name="exportFormat" value="json" checked><span data-label="JSON">JSON</span></label>
+                        <label><input type="radio" name="exportFormat" value="jsonl"><span data-label="JSONL">JSONL</span></label>
+                    </div>
+                    <button id="copy" class="secondary-button" type="button">Copy</button>
+                    <button id="download" type="button">Download JSON</button>
+                </div>
+            </header>
+
+            <div class="card card-body">
+                <pre id="json-output" tabindex="0" aria-label="Export preview"></pre>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>
