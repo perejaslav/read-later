@@ -2,7 +2,7 @@ window.STATE =
 {
   "version": 2,
   "slug": "read-later",
-  "dir": "2026-11-26-read-later--wip",
+  "dir": "2026-11-26-read-later",
   "title": "Read Later - расширение Chrome для отложенного чтения",
   "mode": "semi",
   "depth": "normal",
@@ -13,8 +13,8 @@ window.STATE =
   "skillDir": "C:/Users/immor/.agents/skills/autopilot",
   "baseCommit": "7cd566d",
   "startedAt": "2026-11-26T19:47:16+03:00",
-  "updatedAt": "2026-11-26T23:03:21+03:00",
-  "finishedAt": null,
+  "updatedAt": "2026-11-26T23:16:07+03:00",
+  "finishedAt": "2026-11-26T23:16:07+03:00",
   "stages": [
     {
       "id": "preflight",
@@ -61,8 +61,9 @@ window.STATE =
     },
     {
       "id": "final",
-      "status": "active",
-      "startedAt": "2026-11-26T22:20:32+03:00"
+      "status": "done",
+      "startedAt": "2026-11-26T22:20:32+03:00",
+      "finishedAt": "2026-11-26T23:16:07+03:00"
     }
   ],
   "requirements": {
@@ -558,14 +559,20 @@ window.STATE =
       ],
       "review": "нет",
       "model": "сильная",
-      "status": "in-progress",
+      "status": "done",
       "retries": 0,
       "repairs": 0,
-      "startedAt": "2026-11-26T23:03:21+03:00"
+      "startedAt": "2026-11-26T23:03:21+03:00",
+      "finishedAt": "2026-11-26T23:14:53+03:00",
+      "tests": {
+        "passed": 375,
+        "failed": 0
+      },
+      "commit": "HEAD"
     }
   ],
   "tests": {
-    "passed": 379,
+    "passed": 375,
     "failed": 0
   },
   "debt": {
@@ -597,7 +604,8 @@ window.STATE =
     "poisk P95 117ms pri celi 100ms (90ms debounce + 9.3ms zapros)",
     "v dist/ZIP ostayutsya dexie.min.js, modules/localStore, modules/prototypes",
     "README/PRIVACY/CHANGELOG ne kopiruyutsya v ZIP",
-    "package.json test isklyuchaet tests/release-package.test.mjs i suschestvuyuschij options/importValidation.test.mjs"
+    "package.json test isklyuchaet tests/release-package.test.mjs i suschestvuyuschij options/importValidation.test.mjs",
+    "RELEASE-CANDIDATE.md, CHROMEWEBSTORE.md, test-data/review-9.3.0/README.md use release.sh which was removed"
   ],
   "blind": {
     "checked": 15,
@@ -662,9 +670,13 @@ window.STATE =
     "2026-11-26T22:21:48+03:00",
     "2026-11-26T23:03:06+03:00",
     "2026-11-26T23:03:20+03:00",
-    "2026-11-26T23:03:21+03:00"
+    "2026-11-26T23:03:21+03:00",
+    "2026-11-26T23:14:53+03:00",
+    "2026-11-26T23:15:14+03:00",
+    "2026-11-26T23:16:03+03:00",
+    "2026-11-26T23:16:07+03:00"
   ],
-  "rev": 60,
+  "rev": 65,
   "waiting": null,
   "waits": [
     {
@@ -1152,6 +1164,41 @@ window.STATE =
         "F2"
       ],
       "act": "start"
+    },
+    {
+      "t": "2026-11-26T23:14:53+03:00",
+      "k": "ticket",
+      "ids": [
+        "F2"
+      ],
+      "act": "done",
+      "tests": {
+        "passed": 375,
+        "failed": 0
+      }
+    },
+    {
+      "t": "2026-11-26T23:14:53+03:00",
+      "k": "add",
+      "key": "concerns",
+      "n": 1
+    },
+    {
+      "t": "2026-11-26T23:15:14+03:00",
+      "k": "tests",
+      "passed": 375,
+      "failed": 0
+    },
+    {
+      "t": "2026-11-26T23:16:03+03:00",
+      "k": "add",
+      "key": "report",
+      "n": 4
+    },
+    {
+      "t": "2026-11-26T23:16:07+03:00",
+      "k": "finish",
+      "result": "Расширение Read Later 1.0.0: очередь, архив, корзина, undo, прогресс текста и видео, sync с квотами и слиянием, RU/EN, 375 тестов и 25 E2E, воспроизводимый ZIP"
     }
   ],
   "reqList": [
@@ -1678,5 +1725,11 @@ window.STATE =
       "matched": 7
     }
   },
-  "result": null
+  "result": "Расширение Read Later 1.0.0: очередь, архив, корзина, undo, прогресс текста и видео, sync с квотами и слиянием, RU/EN, 375 тестов и 25 E2E, воспроизводимый ZIP",
+  "report": [
+    "syncNow tolko otpravlyaet: propuschennye tombstone ne dogonyayutsya, poka net novyh izmenenij",
+    "Fonovye chasti zagruzki upload:* ne ubirajutsya po sroku",
+    "Filtro video v popup ne nahodit ssylku na YouTube bez sohranennogo progressa",
+    "Starye dokumenty (RELEASE-CANDIDATE, CHROMEWEBSTORE, test-data README) ssylayutsya na udalennyj release.sh"
+  ]
 }

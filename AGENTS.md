@@ -1,7 +1,44 @@
 <!-- autopilot:start -->
 # Read Later
 
-Расширение Chrome (Manifest V3) для отложенного чтения: временный список ссылок с очередью, архивом, корзиной, прогрессом чтения и видео, локальной базой IndexedDB и необязательной синхронизацией Chrome Sync. Русский и английский интерфейсы, клавиатурная навигация в духе Vim, без бэкенда, рекламы и телеметрии.
+Chrome-расширение (Manifest V3) для отложенного чтения: inbox, архив, корзина, прогресс текста и видео, IndexedDB, необязательный Chrome Sync, RU/EN — для тех, кто ведёт этот форк и его сборку.
+
+## Команды
+
+| Команда | Что делает |
+|---|---|
+| `bun install` | ставит зависимости |
+| `bun run check` | `tsc --noEmit` + `eslint` + `bun test` (375 тестов) |
+| `bun test modules/domain/url.test.mjs` | один тестовый файл |
+| `bun run build` | собирает расширение в `dist/` |
+| `bun run zip` | `read-later-1.0.0.zip` + SHA-256 |
+| `bun run e2e` | Playwright, 25 сценариев на Chromium |
+| `bun run perf` | замеры производительности |
+| `bun run key` / `bun run icons` | ключ подписи / иконки |
+
+## Где что
+
+- `background/background.js` — точка входа service worker; `background/lifecycle.js` — установка/старт, регистрация контент-скрипта.
+- `background/rpc.js` и `background/handlers.js` — конверт и роутинг сообщений; полная таблица — во `interfaces.md`.
+- `modules/storage/` — IndexedDB, репозиторий, синхронизация, настройки, миграции. UI базу напрямую не открывает.
+- `modules/domain/` — URL и YouTube, модель записи и версии, поиск/фильтры, импорт-экспорт.
+- `popup/`, `archive/`, `options/` — три экрана: разметка, связывание с RPC, свои `*.mjs`-модели.
+- `content/content.js` + `modules/progress/` — сбор и восстановление позиции текста и видео.
+- `scripts/` — build/zip/e2e/perf/icons/key; `manifest.json` и `_locales/{en,ru}/messages.json`.
+- Контракты, схема записи, RPC, правила имён — `.autopilot/2026-11-26-read-later--wip/interfaces.md`.
+
+## Подводные камни
+
+- `bun run check` не проверяет типы страниц: `popup/`, `archive/`, `options/` нет в `tsconfig.json`, их поведение ловит `bun run e2e`.
+- E2E сам пересобирает `dist/` и перезаписывает `docs/screenshots/`.
+- `Alt+Shift+Z` (`_execute_action`) может не назначаться браузером — проверяй в `chrome://extensions/shortcuts`.
+- Манифест требует `_locales` (`default_locale`) и свой `key`; приватный ключ вне репозитория.
+- `.gitattributes` держит LF: без него ZIP перестаёт быть воспроизводимым.
+- Контент-скрипт регистрируется динамически (`modules/permissions.js`), а не статически в манифесте.
+
+## Окружение
+
+Переменных `.env` нет; секретов в репозитории нет.
 
 ## Как здесь работает Autopilot
 
