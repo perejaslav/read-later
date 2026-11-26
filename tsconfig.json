@@ -23,7 +23,6 @@
         "modules/libraries",
         "modules/chrome",
         "modules/localStore",
-        "background",
         "content/pagePosition.js"
     ]
 }

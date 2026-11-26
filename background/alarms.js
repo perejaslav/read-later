@@ -1,0 +1,97 @@
+// @ts-check
+
+import * as repository from '../modules/storage/repository.js'
+import { getSettings } from '../modules/storage/settings.js'
+import { refreshBadge } from './badge.js'
+import { broadcastChanged } from './events.js'
+
+/**
+ * The two timers of the extension. Both are periodic `chrome.alarms` entries:
+ * the worker is not kept alive waiting for them, and after a restart the alarm
+ * fires again from the browser's own schedule.
+ */
+
+export const TRASH_ALARM = 'rl:trash-purge'
+export const RETRY_ALARM = 'rl:sync-retry'
+
+/** How often the trash is swept. */
+export const TRASH_PERIOD_MINUTES = 24 * 60
+
+/** How often pending sync work is retried; task 07 gives it backoff. */
+export const RETRY_PERIOD_MINUTES = 1
+
+/** @type {null|(() => Promise<unknown>)} */
+let retryTask = null
+
+/**
+ * Register the work the retry alarm should run. Task 07 calls this from
+ * `background.js`; without it the alarm has nothing to do.
+ * @param {null|(() => Promise<unknown>)} task
+ */
+export function setRetryHandler (task) {
+    retryTask = typeof task === 'function' ? task : null
+}
+
+/**
+ * Create or refresh both alarms. Creating an existing alarm replaces its
+ * schedule, which is what a restart should do.
+ * @returns {Promise<void>}
+ */
+export async function ensureAlarms () {
+    const alarms = globalThis.chrome?.alarms
+    if (!alarms) return
+    try {
+        alarms.create(TRASH_ALARM, {
+            delayInMinutes: TRASH_PERIOD_MINUTES,
+            periodInMinutes: TRASH_PERIOD_MINUTES,
+        })
+        alarms.create(RETRY_ALARM, {
+            delayInMinutes: RETRY_PERIOD_MINUTES,
+            periodInMinutes: RETRY_PERIOD_MINUTES,
+        })
+    } catch {
+        // Alarms are a convenience; a failure must not stop the extension.
+    }
+}
+
+/**
+ * Drop the records the trash has kept longer than `trashDays`.
+ * @returns {Promise<{ok: true, deleted: number}|{ok: false, code: string, message: string}>}
+ */
+export async function purgeTrash () {
+    const settings = (await getSettings()).settings
+    const result = await repository.purgeExpired({ trashDays: settings.trashDays })
+    if (!result.ok) return result
+
+    if (result.deleted > 0) await broadcastChanged('trashed')
+    await refreshBadge()
+    return { ok: true, deleted: result.deleted }
+}
+
+/**
+ * @returns {Promise<void>}
+ */
+async function runRetry () {
+    if (!retryTask) return
+    try {
+        await retryTask()
+    } catch {
+        // The next alarm tries again with the backoff of the retry task.
+    }
+}
+
+/**
+ * Entry point for `chrome.alarms.onAlarm`. An unknown alarm is ignored so a
+ * leftover from an older version does not throw.
+ * @param {{name?: string}} alarm
+ * @returns {Promise<void>}
+ */
+export async function handleAlarm (alarm) {
+    if (alarm?.name === TRASH_ALARM) {
+        await purgeTrash()
+        return
+    }
+    if (alarm?.name === RETRY_ALARM) {
+        await runRetry()
+    }
+}

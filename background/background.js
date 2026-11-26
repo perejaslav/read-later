@@ -1,52 +1,79 @@
-import * as commands from '../modules/chrome/commands.mjs'
-import * as contextMenus from '../modules/chrome/contextMenus.mjs'
-import * as runtime from '../modules/chrome/runtime.mjs'
-import * as tabs from '../modules/chrome/tabs.mjs'
-import * as action from './action.js'
-import * as localStore from '../modules/localStore/localStore.mjs'
-import * as storage from '../modules/chrome/storage.mjs'
+// @ts-check
 
-commands.onCommand(action.savePage)
-runtime.onMessage(({ message, data }) => {
-    const func = {
-        'open': () => action.openPage(data),
-        'dele': () => localStore.pushToArray(data.key, data.url)
-    }[message]
+/**
+ * The service worker: the only writer of the base and the only place that
+ * listens to browser events.
+ *
+ * Every listener is registered at the top level while the module runs, so an
+ * event that wakes the worker after minutes of sleep finds a listener already
+ * in place. Nothing is remembered between events: the state lives in IndexedDB
+ * and `chrome.storage`, and every handler reads it again.
+ */
 
-    func && func()
-})
-runtime.onPopupDisconnect(action.removeDeletePages)
-runtime.onStartup(async () => {
-    await Promise.all([
-        storage.cleanupArchive(),
-        storage.rebalanceHybridStorage(),
-    ])
-})
-storage.onSyncChanged(storage.rebalanceHybridStorage)
+import { ensureAlarms, handleAlarm } from './alarms.js'
+import { refreshBadge } from './badge.js'
+import { handleCommand, reportShortcutAvailability } from './commands.js'
+import { createHandlers } from './handlers.js'
+import { ensureMenus, handleMenuClick } from './menus.js'
+import { handleMessage, registerHandlers } from './rpc.js'
 
-contextMenus.onClicked(async (selection, tab) => {
-    selection.linkUrl
-        ? await action.saveSelection(tab, selection)
-        : await action.savePage()
-})
+registerHandlers(createHandlers())
 
-runtime.onInstalled(details => {
-    if (details.reason !== 'install' && details.reason !== 'update') return
+/**
+ * Menus, alarms, the badge and the shortcut report. Each step is independent:
+ * a missing toolbar or a taken shortcut must not stop the rest.
+ * @returns {Promise<void>}
+ */
+async function start () {
+    const steps = [
+        ensureMenus,
+        ensureAlarms,
+        reportShortcutAvailability,
+        refreshBadge,
+    ]
 
-    contextMenus.create({
-        title:    'Save to Read later',
-        contexts: ['all'],
-        id:       'chrome-read-later.willbc.com',
-    })
-})
-
-runtime.onInstall(async () => {
-    await tabs.create('https://github.com/willbchang/chrome-read-later#readme')
-})
-
-runtime.onUpdate(async details => {
-    if (details.previousVersion[0] < '9' && runtime.getCurrentVersion() >
-        '8.0.0') {
-        await action.migrateStorage()
+    for (const step of steps) {
+        try {
+            await step()
+        } catch (error) {
+            console.warn('Read Later: startup step failed', error)
+        }
     }
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (!message || typeof message !== 'object' || typeof message.type !== 'string') {
+        return false
+    }
+
+    handleMessage(message, sender).then(
+        response => sendResponse(response),
+        error => sendResponse({
+            ok: false,
+            code: 'internal',
+            message: String(/** @type {any} */ (error)?.message ?? error),
+        })
+    )
+
+    return true
+})
+
+chrome.runtime.onInstalled.addListener(() => {
+    start()
+})
+
+chrome.runtime.onStartup.addListener(() => {
+    start()
+})
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+    handleMenuClick(info, tab)
+})
+
+chrome.commands.onCommand.addListener(command => {
+    handleCommand(command)
+})
+
+chrome.alarms.onAlarm.addListener(alarm => {
+    handleAlarm(alarm)
 })
