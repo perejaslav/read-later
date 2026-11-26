@@ -1,9 +1,11 @@
 @import "../modules/styles/theme.css";
 
 /*
- * The popup is a fixed 420 × 580 window. On a short screen Chrome clamps the
- * window, `max-height: 100vh` follows the clamp and the list scrolls while the
- * header, toast and footer stay visible.
+ * The popup is a 420 px wide window up to 580 px tall. Its height must come
+ * from the content, not from the viewport: Chrome sizes a popup from the
+ * document, so `100vh` there is a circle and clamps the popup to its first
+ * tiny viewport. `max-height` on the container caps it at 580 and the list
+ * scrolls while the header, toast and footer stay visible.
  */
 
 :root {
@@ -21,19 +23,18 @@ body {
     width: var(--rl-popup-width);
     margin: 0;
     padding: 0;
-    overflow: hidden;
 }
 
 body {
-    height: var(--rl-popup-height);
-    max-height: 100vh;
     display: flex;
+    overflow: hidden;
     background: var(--rl-bg);
 }
 
 .rl-popup {
     flex: 1 1 auto;
     min-height: 0;
+    max-height: var(--rl-popup-height);
     display: flex;
     flex-direction: column;
 }

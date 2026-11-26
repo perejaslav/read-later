@@ -476,6 +476,27 @@ try {
         zoomSelected === zoomSecond, `viewport 210×300, selected ${zoomSelected.slice(0, 8)}`)
     await popup.setViewportSize({ width: 420, height: 600 })
 
+    // A popup is sized by its content: Chrome gives it a tiny viewport first, so
+    // a body height tied to the viewport collapses it to the header alone.
+    await popup.setViewportSize({ width: 420, height: 120 })
+    await popup.reload()
+    await popup.waitForSelector('#list .rl-row')
+    const collapsed = await popup.evaluate(() => {
+        const box = id => document.getElementById(id)?.getBoundingClientRect().height ?? 0
+        return {
+            body: document.body.getBoundingClientRect().height,
+            rows: document.querySelectorAll('#list .rl-row').length,
+            search: box('search'),
+            filters: box('filters'),
+            footer: document.querySelector('.rl-footer')?.getBoundingClientRect().height ?? 0,
+        }
+    })
+    record('the popup shows the queue in a short window, not only its header (R19, R19.1)',
+        collapsed.body > 200 && collapsed.rows > 0 && collapsed.search > 0 &&
+            collapsed.filters > 0 && collapsed.footer > 0,
+        `viewport 420×120, body ${Math.round(collapsed.body)}, rows ${collapsed.rows}`)
+    await popup.setViewportSize({ width: 420, height: 600 })
+
     await main.context.close()
 
     // ---------------------------------------------------------------- page save + progress (test copy)
