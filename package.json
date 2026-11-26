@@ -13,6 +13,9 @@
         "test": "bun test --path-ignore-patterns options/importValidation.test.mjs --path-ignore-patterns tests/release-package.test.mjs",
         "build": "bun scripts/build.mjs",
         "zip": "bun scripts/zip.mjs",
+        "e2e": "bun scripts/e2e.mjs",
+        "test:e2e": "bun scripts/e2e.mjs",
+        "perf": "bun scripts/perf.mjs",
         "icons": "bun scripts/icons.mjs",
         "key": "bun scripts/key.mjs"
     },
