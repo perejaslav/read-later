@@ -1,0 +1,16 @@
+node_modules*
+.idea
+**/.DS_Store
+video/*.mp4
+
+# Autopilot
+.autopilot/serve.*
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+*.zip
