@@ -118,6 +118,17 @@ function createChrome () {
         commands: {
             getAll: async () => [{ name: 'save-page', shortcut: 'Alt+Shift+S' }],
         },
+        permissions: {
+            getAll: async () => ({
+                permissions: ['storage', 'alarms'],
+                origins: [
+                    'https://example.com/*',
+                    'http://plain.test/*',
+                    'chrome-extension://testid/*',
+                    'ftp://files.test/*',
+                ],
+            }),
+        },
         contextMenus: {
             create: (/** @type {any} */ properties, /** @type {any} */ callback) => {
                 calls.menus.push(properties)
@@ -436,6 +447,23 @@ describe('reading and settings over RPC', () => {
         await setSettings({ syncEnabled: false })
         const disabled = await call(RPC.SYNC_STATUS, {})
         expect(disabled.data.state).toBe('disabled')
+    })
+
+    test('reports the granted site origins and nothing else', async () => {
+        const response = await call(RPC.PERMISSIONS_STATUS, {})
+
+        expect(response).toEqual({
+            ok: true,
+            data: { granted: ['https://example.com/*', 'http://plain.test/*'] },
+        })
+    })
+
+    test('answers an empty list when the permissions API is unavailable', async () => {
+        delete env.chrome.permissions
+
+        const response = await call(RPC.PERMISSIONS_STATUS, {})
+
+        expect(response).toEqual({ ok: true, data: { granted: [] } })
     })
 })
 

@@ -301,6 +301,28 @@ async function syncStatus () {
 }
 
 /**
+ * Which site origins the user has granted for progress collection. The request
+ * itself stays in the settings page: `chrome.permissions.request` needs a user
+ * gesture and would fail from the worker.
+ * @returns {Promise<any>}
+ */
+async function permissionsStatus () {
+    let origins = []
+    try {
+        const all = await globalThis.chrome?.permissions?.getAll?.()
+        if (all && Array.isArray(all.origins)) origins = all.origins
+    } catch {
+        origins = []
+    }
+
+    const granted = origins.filter(origin =>
+        typeof origin === 'string' &&
+        (origin.startsWith('http://') || origin.startsWith('https://')))
+
+    return { ok: true, data: { granted } }
+}
+
+/**
  * @param {any} payload
  * @returns {Promise<any>}
  */
@@ -357,6 +379,7 @@ export function createHandlers () {
         [RPC.SETTINGS_GET]: readSettings,
         [RPC.SETTINGS_SET]: writeSettings,
         [RPC.SYNC_STATUS]: syncStatus,
+        [RPC.PERMISSIONS_STATUS]: permissionsStatus,
         [RPC.TRASH_PURGE]: purgeTrash,
     }
 }

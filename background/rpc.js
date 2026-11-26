@@ -34,6 +34,7 @@ export const RPC = /** @type {const} */ ({
     SYNC_STATUS: 'sync:status',
     SYNC_NOW: 'sync:now',
     TRASH_PURGE: 'trash:purge',
+    PERMISSIONS_STATUS: 'permissions:status',
     PROGRESS_GET: 'progress:get',
     PROGRESS_UPDATE: 'progress:update',
     ITEMS_CHANGED: 'items:changed',
