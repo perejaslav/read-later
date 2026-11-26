@@ -1,0 +1,443 @@
+// @ts-check
+
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
+
+globalThis.indexedDB = new IDBFactory()
+globalThis.IDBKeyRange = /** @type {typeof globalThis.IDBKeyRange} */ (/** @type {unknown} */ (IDBKeyRange))
+
+const { STORE, closeDb, withTx } = await import('./db.js')
+const repository = await import('./repository.js')
+const sync = await import('./sync.js')
+const { createSyncWorld } = await import('../../tests/fakes/sync-world.js')
+
+const NOW = 1764000000000
+const HOUR = 60 * 60 * 1000
+
+let world = createSyncWorld()
+/** @type {ReturnType<typeof world.device>} */
+let device
+
+/** Each virtual device gets its own IndexedDB, as a real one would. */
+const factories = new Map()
+
+/**
+ * @param {string} name
+ * @returns {IDBFactory}
+ */
+function factoryFor (name) {
+    if (!factories.has(name)) factories.set(name, new IDBFactory())
+    return /** @type {IDBFactory} */ (factories.get(name))
+}
+
+/**
+ * @param {string} name
+ */
+async function useDevice (name) {
+    await closeDb()
+    globalThis.indexedDB = factoryFor(name)
+    device = world.device(name)
+    globalThis.chrome = /** @type {any} */ (device.chrome)
+    return device
+}
+
+/**
+ * @param {string} store
+ * @returns {Promise<any[]>}
+ */
+async function dump (store) {
+    return withTx([store], 'readonly', ctx => ctx.store(store).getAll())
+}
+
+/**
+ * @param {string} url
+ * @param {{title?: string, progress?: any}} [options]
+ */
+async function seed (url, { title = 'Page', progress } = {}) {
+    const result = await repository.savePage({ url, title, progress, now: NOW, deviceId: 'laptop' })
+    if (!result.ok) throw new Error(result.message)
+    return result.item
+}
+
+/**
+ * Every key of the mirror as a change event, the way a freshly opened device
+ * gets the state Chrome already holds.
+ * @returns {Record<string, {newValue: unknown}>}
+ */
+function fullPull () {
+    return Object.fromEntries(
+        Object.entries(world.dumpSync()).map(([key, value]) => [key, { newValue: value }])
+    )
+}
+
+beforeEach(async () => {
+    await closeDb()
+    factories.clear()
+    world = createSyncWorld()
+    await useDevice('laptop')
+})
+
+describe('packItem', () => {
+    test('packs a record into a compact entry and drops the text anchor', async () => {
+        const item = await seed('https://example.com/long', {
+            title: 'A long read',
+            progress: {
+                scroll: {
+                    scrollTop: 420,
+                    scrollHeight: 2000,
+                    viewportHeight: 800,
+                    ratio: 0.42,
+                    anchor: { selector: '#chapter-2', id: 'chapter-2', textPrefix: 'второй абзац', offset: 12 },
+                    capturedAt: NOW,
+                },
+                video: null,
+                updatedAt: NOW,
+            },
+        })
+
+        const packed = sync.packItem(item)
+        expect(packed.ok).toBe(true)
+        if (!packed.ok) return
+
+        const bytes = new TextEncoder().encode(packed.key + JSON.stringify(packed.value)).length
+        expect(packed.bytes).toBe(bytes)
+        expect(bytes).toBeLessThanOrEqual(8192)
+        expect(packed.key).toBe(`i:${item.id}`)
+
+        const back = sync.unpackItem(packed.key, packed.value)
+        expect(back).not.toBeNull()
+        if (!back) return
+        expect(back.url).toBe(item.url)
+        expect(back.title).toBe('A long read')
+        expect(back.status).toBe('inbox')
+        expect(back.versions).toEqual(item.versions)
+        expect(back.progress.scroll?.ratio).toBe(0.42)
+        expect(back.progress.scroll?.scrollTop).toBe(420)
+        expect(back.progress.scroll?.anchor).toBeNull()
+    })
+
+    test('refuses a record larger than one key and says why', async () => {
+        const item = await seed('https://example.com/huge')
+        const packed = sync.packItem({ ...item, title: 'x'.repeat(9000) })
+
+        expect(packed).toEqual({ ok: false, reason: 'too-large', bytes: expect.any(Number) })
+    })
+
+    test('ignores an entry that is not a record of this version', () => {
+        expect(sync.unpackItem('i:abc', { v: 2, id: 'abc' })).toBeNull()
+        expect(sync.unpackItem('x:abc', { v: 1, id: 'abc' })).toBeNull()
+    })
+})
+
+describe('syncNow', () => {
+    test('writes the record, marks it synced and reports the status', async () => {
+        const item = await seed('https://example.com/one')
+        expect((await sync.syncStatus({ now: NOW })).state).toBe('pending')
+
+        const pass = await sync.syncNow({ now: NOW })
+
+        expect(pass.started).toBe(true)
+        expect(Object.keys(world.dumpSync())).toEqual([`i:${item.id}`])
+
+        const status = await sync.syncStatus({ now: NOW })
+        expect(status.state).toBe('synced')
+        expect(status.pending).toBe(0)
+        expect(status.lastAt).toBe(NOW)
+        expect(status.bytesInUse).toBeGreaterThan(0)
+
+        const stored = await repository.getItem(item.id)
+        expect(stored.ok).toBe(true)
+        if (stored.ok && stored.item) expect(stored.item.syncState).toBe('synced')
+    })
+
+    test('pushes at most 20 keys per pass and keeps the rest in order', async () => {
+        for (let index = 0; index < 25; index += 1) {
+            await seed(`https://example.com/page-${index}`)
+        }
+
+        const first = await sync.syncNow({ now: NOW })
+        expect(Object.keys(world.dumpSync())).toHaveLength(20)
+        expect(first.pending).toBe(5)
+
+        const second = await sync.syncNow({ now: NOW })
+        expect(second.pending).toBe(0)
+        expect(Object.keys(world.dumpSync())).toHaveLength(25)
+    })
+
+    test('keeps the record waiting when the network is gone', async () => {
+        const item = await seed('https://example.com/offline')
+        device.failSync('set', new Error('network error: offline'))
+
+        const pass = await sync.syncNow({ now: NOW })
+        expect(pass.pending).toBe(1)
+
+        const kept = await repository.getItem(item.id)
+        expect(kept.ok).toBe(true)
+        if (kept.ok && kept.item) {
+            expect(kept.item.syncState).toBe('pending')
+            expect(kept.item.syncReason).toBe('offline')
+        }
+
+        const status = await sync.syncStatus({ now: NOW })
+        expect(status.state).toBe('pending')
+        expect(status.pending).toBe(1)
+
+        const retry = await sync.syncNow({ now: NOW + 10 * 60 * 1000 })
+        expect(retry.pending).toBe(0)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeDefined()
+    })
+
+    test('a quota error leaves the record and reports the state of the store', async () => {
+        const item = await seed('https://example.com/quota')
+        device.failSync('set', new Error('QUOTA_BYTES quota exceeded'))
+
+        await sync.syncNow({ now: NOW })
+
+        const kept = await repository.getItem(item.id)
+        expect(kept.ok).toBe(true)
+        if (kept.ok && kept.item) {
+            expect(kept.item.syncState).toBe('pending')
+            expect(kept.item.syncReason).toBe('quota')
+        }
+        expect((await sync.syncStatus({ now: NOW })).state).toBe('error')
+
+        world.remoteSet({ 'i:note': { hello: 'world' } })
+        const expected = new TextEncoder().encode(JSON.stringify({ 'i:note': { hello: 'world' } })).length
+        expect((await sync.syncStatus({ now: NOW })).bytesInUse).toBe(expected)
+    })
+
+    test('keeps a part of the quota for markers instead of filling the store with records', async () => {
+        const filler = 'x'.repeat(86800)
+        world.remoteSet({ 'i:filler': { blob: filler } })
+        const fillerBytes = new TextEncoder().encode(JSON.stringify({ 'i:filler': { blob: filler } })).length
+        expect(fillerBytes).toBeLessThan(sync.SYNC_QUOTA_BYTES * (1 - sync.SYNC_RESERVE_RATIO))
+
+        const item = await seed('https://example.com/nearly-full')
+        const pass = await sync.syncNow({ now: NOW })
+
+        expect(pass.pending).toBe(1)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeUndefined()
+        expect((await sync.syncStatus({ now: NOW })).state).toBe('error')
+    })
+
+    test('keeps a record that does not fit the key locally, with its URL', async () => {
+        const item = await seed('https://example.com/too-large-title', {
+            title: 'x'.repeat(9000),
+        })
+
+        const pass = await sync.syncNow({ now: NOW })
+
+        expect(pass.pending).toBe(0)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeUndefined()
+
+        const kept = await repository.getItem(item.id)
+        expect(kept.ok).toBe(true)
+        if (kept.ok && kept.item) {
+            expect(kept.item.url).toBe('https://example.com/too-large-title')
+            expect(kept.item.syncState).toBe('local')
+            expect(kept.item.syncReason).toBe('too-large')
+        }
+    })
+
+    test('stops at 512 records and moves the waiting one when a slot frees', async () => {
+        /** @type {Record<string, unknown>} */
+        const filler = {}
+        for (let index = 0; index < sync.SYNC_MAX_ITEMS; index += 1) {
+            filler[`i:${String(index).padStart(3, '0')}`] = { v: 1, id: String(index).padStart(3, '0') }
+        }
+        world.remoteSet(filler)
+
+        const item = await seed('https://example.com/too-many')
+        const pass = await sync.syncNow({ now: NOW })
+        expect(pass.pending).toBe(1)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeUndefined()
+
+        world.remoteRemove('i:000')
+        const retry = await sync.syncNow({ now: NOW + 60 * 1000 })
+        expect(retry.pending).toBe(0)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeDefined()
+    })
+
+    test('counts the writes of the hour and stops at the Chrome limit', async () => {
+        device.local.keys[sync.SYNC_META_KEY] = {
+            lastAt: null,
+            windowStart: NOW,
+            writes: sync.SYNC_MAX_WRITES_PER_HOUR - 1,
+            state: 'pending',
+        }
+        await seed('https://example.com/hour-1')
+        await seed('https://example.com/hour-2')
+        await seed('https://example.com/hour-3')
+
+        const pass = await sync.syncNow({ now: NOW })
+
+        expect(pass.pending).toBe(2)
+        expect(Object.keys(world.dumpSync()).filter(key => key.startsWith('i:'))).toHaveLength(1)
+    })
+
+    test('a restarted worker finds the outbox in the database', async () => {
+        const item = await seed('https://example.com/restart')
+        const restarted = await import(`./sync.js?after-restart=${NOW}`)
+
+        const pass = await restarted.syncNow({ now: NOW })
+
+        expect(pass.pending).toBe(0)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeDefined()
+    })
+})
+
+describe('two devices', () => {
+    test('a deletion reaches the other device and its marker stays', async () => {
+        const item = await seed('https://example.com/deleted')
+        await sync.syncNow({ now: NOW })
+        const mirror = world.dumpSync()
+
+        await useDevice('phone')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await repository.listItems({ now: NOW })).total).toBe(1)
+
+        await useDevice('laptop')
+        await repository.deleteForever([item.id], { now: NOW + 1000 })
+        await sync.syncNow({ now: NOW + 1000 })
+
+        const marker = world.dumpSync()[`t:${item.id}`]
+        expect(marker).toBeDefined()
+        expect(marker.generation).toBe(item.generation)
+        expect(world.dumpSync()[`i:${item.id}`]).toBeUndefined()
+
+        await useDevice('phone')
+        await sync.handleRemoteChanges({ [`t:${item.id}`]: { newValue: marker } })
+        expect((await repository.listItems({ now: NOW })).total).toBe(0)
+        expect(await dump(STORE.TOMBSTONES)).toHaveLength(1)
+
+        // An old record of the same generation must not bring it back.
+        await sync.handleRemoteChanges({ [`i:${item.id}`]: { newValue: mirror[`i:${item.id}`] } })
+        expect((await repository.listItems({ now: NOW })).total).toBe(0)
+    })
+
+    test('the same message twice changes nothing the second time', async () => {
+        const item = await seed('https://example.com/repeat')
+        await sync.syncNow({ now: NOW })
+        const changes = fullPull()
+
+        await useDevice('phone')
+        const first = await sync.handleRemoteChanges(changes)
+        expect(first.changed).toBe(1)
+        const once = (await repository.listItems({ now: NOW })).items
+
+        const second = await sync.handleRemoteChanges(changes)
+        expect(second.changed).toBe(0)
+        const twice = (await repository.listItems({ now: NOW })).items
+        expect(twice).toEqual(once)
+        expect(twice[0].id).toBe(item.id)
+    })
+
+    test('an offline deletion uploads its marker once the network returns', async () => {
+        const item = await seed('https://example.com/offline-delete')
+        await sync.syncNow({ now: NOW })
+
+        device.failSync('set', new Error('network error: offline'))
+        await repository.deleteForever([item.id], { now: NOW + 1000 })
+        const blocked = await sync.syncNow({ now: NOW + 1000 })
+        expect(blocked.pending).toBe(1)
+
+        const kept = await dump(STORE.TOMBSTONES)
+        expect(kept).toHaveLength(1)
+
+        const later = await sync.syncNow({ now: NOW + HOUR })
+        expect(later.pending).toBe(0)
+        expect(world.dumpSync()[`t:${item.id}`]).toBeDefined()
+    })
+
+    test('a deletion at full quota keeps the marker locally and says so', async () => {
+        const item = await seed('https://example.com/quota-delete')
+        await sync.syncNow({ now: NOW })
+
+        device.failSync('set', new Error('QUOTA_BYTES quota exceeded'))
+        await repository.deleteForever([item.id], { now: NOW + 1000 })
+        await sync.syncNow({ now: NOW + 1000 })
+
+        const markers = await dump(STORE.TOMBSTONES)
+        expect(markers).toHaveLength(1)
+        expect(markers[0].syncState).toBe('pending')
+        expect((await sync.syncStatus({ now: NOW + 1000 })).state).toBe('error')
+
+        const later = await sync.syncNow({ now: NOW + HOUR })
+        expect(later.pending).toBe(0)
+        expect(world.dumpSync()[`t:${item.id}`]).toBeDefined()
+    })
+
+    test('an undo after a failed deletion restores the record instead of deleting it', async () => {
+        const item = await seed('https://example.com/quota-undo')
+        await sync.syncNow({ now: NOW })
+
+        device.failSync('set', new Error('QUOTA_BYTES quota exceeded'))
+        await repository.deleteForever([item.id], { now: NOW + 1000 })
+        await sync.syncNow({ now: NOW + 1000 })
+        expect(world.dumpSync()[`t:${item.id}`]).toBeUndefined()
+
+        const undone = await repository.undoLast({ now: NOW + 2000, deviceId: 'laptop' })
+        expect(undone.ok).toBe(true)
+        if (undone.ok) expect(undone.undone).toBe(true)
+
+        const pass = await sync.syncNow({ now: NOW + 2000 })
+        expect(pass.pending).toBe(0)
+        expect(world.dumpSync()[`t:${item.id}`]).toBeUndefined()
+        expect(world.dumpSync()[`i:${item.id}`]).toBeDefined()
+
+        const restored = await repository.getItem(item.id)
+        expect(restored.ok).toBe(true)
+        if (restored.ok && restored.item) expect(restored.item.generation).toBeGreaterThan(item.generation)
+    })
+
+    test('a deletion does not kill a newer deliberate promotion made elsewhere', async () => {
+        const item = await seed('https://example.com/promotion')
+        await sync.syncNow({ now: NOW })
+        const mirror = fullPull()
+
+        await useDevice('phone')
+        await sync.handleRemoteChanges(mirror)
+        await repository.setStatus(item.id, 'archived', { now: NOW + 1000, deviceId: 'phone' })
+
+        await useDevice('laptop')
+        await repository.deleteForever([item.id], { now: NOW + 2000 })
+        await sync.syncNow({ now: NOW + 2000 })
+        const marker = world.dumpSync()[`t:${item.id}`]
+
+        await useDevice('phone')
+        const result = await sync.handleRemoteChanges({ [`t:${item.id}`]: { newValue: marker } })
+
+        expect(result.deleted).toBe(0)
+        const kept = await repository.listItems({ now: NOW })
+        expect(kept.total).toBe(1)
+        expect(kept.items[0].status).toBe('archived')
+    })
+
+    test('"only local" frees the slot without deleting the copy of the other device', async () => {
+        const item = await seed('https://example.com/local-only')
+        await sync.syncNow({ now: NOW })
+
+        await useDevice('phone')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await repository.listItems({ now: NOW })).total).toBe(1)
+
+        await useDevice('laptop')
+        await repository.updateItem(item.id, { localOnly: true }, { now: NOW + 1000, deviceId: 'laptop' })
+        await sync.syncNow({ now: NOW + 1000 })
+
+        expect(world.dumpSync()[`d:${item.id}`]).toBeDefined()
+        expect(world.dumpSync()[`i:${item.id}`]).toBeUndefined()
+
+        const mine = await repository.getItem(item.id)
+        expect(mine.ok).toBe(true)
+        if (mine.ok && mine.item) expect(mine.item.localOnly).toBe(true)
+
+        const demotion = world.dumpSync()[`d:${item.id}`]
+        await useDevice('phone')
+        await sync.handleRemoteChanges({ [`d:${item.id}`]: { newValue: demotion } })
+
+        const kept = await repository.listItems({ now: NOW })
+        expect(kept.total).toBe(1)
+        expect(kept.items[0].localOnly).toBe(true)
+    })
+})
