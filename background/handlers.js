@@ -1,8 +1,8 @@
 // @ts-check
 
-import { STORE, withTx } from '../modules/storage/db.js'
 import * as repository from '../modules/storage/repository.js'
 import { getSettings, setSettings } from '../modules/storage/settings.js'
+import { syncNow, syncStatus } from '../modules/storage/sync.js'
 import { refreshBadge } from './badge.js'
 import { broadcastChanged } from './events.js'
 import { describeFailure, localizedText } from './messages.js'
@@ -276,28 +276,22 @@ async function counts () {
 }
 
 /**
- * Until task 07 brings Chrome Sync, the state is local (or off). The shape of
- * the answer does not change when the real sync arrives.
+ * The shape of the answer is fixed by the RPC table; the module decides what
+ * "local", "pending" and "synced" mean.
  * @returns {Promise<any>}
  */
-async function syncStatus () {
-    const settings = (await getSettings()).settings
-    let pending = 0
-    try {
-        pending = await withTx([STORE.OUTBOX], 'readonly', ctx => ctx.store(STORE.OUTBOX).count())
-    } catch {
-        pending = 0
-    }
+async function readSyncStatus () {
+    return { ok: true, data: await syncStatus() }
+}
 
-    return {
-        ok: true,
-        data: {
-            state: settings.syncEnabled ? 'local' : 'disabled',
-            pending,
-            bytesInUse: 0,
-            lastAt: null,
-        },
-    }
+/**
+ * "Sync now": a pass that ignores the backoff of the failed jobs, so the user
+ * does not have to wait for the alarm.
+ * @returns {Promise<any>}
+ */
+async function syncNowHandler () {
+    const result = await syncNow({ force: true })
+    return { ok: true, data: { started: result.started, pending: result.pending } }
 }
 
 /**
@@ -378,7 +372,8 @@ export function createHandlers () {
         [RPC.COUNTS_GET]: counts,
         [RPC.SETTINGS_GET]: readSettings,
         [RPC.SETTINGS_SET]: writeSettings,
-        [RPC.SYNC_STATUS]: syncStatus,
+        [RPC.SYNC_STATUS]: readSyncStatus,
+        [RPC.SYNC_NOW]: syncNowHandler,
         [RPC.PERMISSIONS_STATUS]: permissionsStatus,
         [RPC.TRASH_PURGE]: purgeTrash,
     }

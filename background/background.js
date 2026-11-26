@@ -15,9 +15,12 @@ import { refreshBadge } from './badge.js'
 import { handleCommand, reportShortcutAvailability } from './commands.js'
 import { createHandlers } from './handlers.js'
 import { ensureMenus, handleMenuClick } from './menus.js'
+import { progressHandlers } from './progress.js'
 import { handleMessage, registerHandlers } from './rpc.js'
+import './sync.js'
 
 registerHandlers(createHandlers())
+registerHandlers(progressHandlers())
 
 /**
  * Menus, alarms, the badge and the shortcut report. Each step is independent:

@@ -22,7 +22,6 @@
         "dist",
         "modules/libraries",
         "modules/chrome",
-        "modules/localStore",
-        "content/pagePosition.js"
+        "modules/localStore"
     ]
 }

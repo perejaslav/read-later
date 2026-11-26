@@ -58,7 +58,10 @@
     "web_accessible_resources": [
         {
             "resources": [
-                "content/pagePosition.js"
+                "modules/domain/url.js",
+                "modules/progress/scroll.js",
+                "modules/progress/video.js",
+                "modules/progress/adapters/youtube.js"
             ],
             "matches": [
                 "http://*/*",
