@@ -51,6 +51,9 @@ const elements = {
     help: /** @type {HTMLButtonElement} */ (byId('open-help')),
     sync: byId('sync-status'),
     syncText: byId('sync-text'),
+    tagEditor: byId('tag-editor'),
+    tagInput: /** @type {HTMLInputElement} */ (byId('tag-input')),
+    tagSave: /** @type {HTMLButtonElement} */ (byId('tag-save')),
 }
 
 /** @type {Settings|null} */
@@ -166,6 +169,7 @@ function select (index, { scroll = true } = {}) {
     } else {
         elements.list.removeAttribute('aria-activedescendant')
     }
+    renderTagEditor()
 }
 
 function renderEmpty () {
@@ -215,6 +219,7 @@ function renderList () {
     elements.more.hidden = state.items.length >= state.total
     renderEmpty()
     select(state.selected, { scroll: false })
+    renderTagEditor()
 }
 
 /**
@@ -355,6 +360,38 @@ async function togglePin (item) {
         showError(reply.message)
         return
     }
+    await refresh()
+}
+
+/**
+ * The tag field belongs to the selected row. It is hidden while there is no
+ * record and follows the selection otherwise.
+ */
+function renderTagEditor () {
+    const item = currentItem()
+    elements.tagEditor.hidden = !item
+    if (!item) return
+    if (document.activeElement !== elements.tagInput) {
+        elements.tagInput.value = (item.tags ?? []).join(', ')
+    }
+}
+
+async function saveTags () {
+    const item = currentItem()
+    if (!item) return
+
+    const tags = elements.tagInput.value
+        .split(',')
+        .map(tag => tag.trim())
+        .filter(Boolean)
+        .slice(0, 100)
+
+    const reply = await send('item:update', { id: item.id, patch: { tags } })
+    if (!reply.ok) {
+        showError(reply.message)
+        return
+    }
+    showToast({ message: t('popup_tags_saved'), tone: 'success', durationMs: 3000 })
     await refresh()
 }
 
@@ -598,6 +635,12 @@ function bindEvents () {
     elements.archive.addEventListener('click', () => openExtensionPage('archive/archive.html'))
     elements.options.addEventListener('click', () => openExtensionPage('options/options.html'))
     elements.help.addEventListener('click', () => openExtensionPage('options/options.html#help'))
+    elements.tagSave.addEventListener('click', () => void saveTags())
+    elements.tagInput.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return
+        event.preventDefault()
+        void saveTags()
+    })
 
     for (const button of elements.filters.querySelectorAll('[data-filter]')) {
         button.addEventListener('click', () => setFilter(String(button.getAttribute('data-filter'))))

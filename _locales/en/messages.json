@@ -460,6 +460,9 @@
     "options_data_import_replace_confirm": {
         "message": "Replace every record? A backup will be downloaded first."
     },
+    "options_data_import_replace_sync": {
+        "message": "Records that are not in the file are also removed from Chrome Sync on your other devices."
+    },
     "options_data_import_report": {
         "message": "Accepted: {accepted}, skipped: {skipped}, duplicates: {duplicates}, errors: {errors}"
     },
@@ -741,5 +744,65 @@
     },
     "options_save_all_tabs_report": {
         "message": "Saved {saved}, skipped {skipped}"
+    },
+    "options_data_unavailable": {
+        "message": "Data tools are unavailable: the background worker did not answer."
+    },
+    "options_data_import_bookmarks": {
+        "message": "Import bookmarks HTML"
+    },
+    "options_data_import_bookmarks_hint": {
+        "message": "A Chrome bookmarks file; folders become one line of tags-free records."
+    },
+    "options_data_export_local": {
+        "message": "Download local records only"
+    },
+    "options_data_backup": {
+        "message": "Download the pre-migration backup"
+    },
+    "options_data_backup_hint": {
+        "message": "The raw data the fork kept before the new storage was created."
+    },
+    "options_data_backup_none": {
+        "message": "There is no pre-migration backup"
+    },
+    "options_data_export_selected": {
+        "message": "Export selected"
+    },
+    "options_data_apply": {
+        "message": "Apply"
+    },
+    "options_data_preview": {
+        "message": "Preview"
+    },
+    "archive_bulk_delete": {
+        "message": "Delete forever"
+    },
+    "archive_bulk_export": {
+        "message": "Export selected"
+    },
+    "archive_select_all": {
+        "message": "Select all on this page"
+    },
+    "archive_clear_selection": {
+        "message": "Clear selection"
+    },
+    "archive_tags": {
+        "message": "Tags"
+    },
+    "archive_tags_hint": {
+        "message": "Separate tags with commas"
+    },
+    "archive_tags_saved": {
+        "message": "Tags saved"
+    },
+    "popup_tags": {
+        "message": "Tags"
+    },
+    "popup_tags_hint": {
+        "message": "Separate tags with commas"
+    },
+    "popup_tags_saved": {
+        "message": "Tags saved"
     }
 }

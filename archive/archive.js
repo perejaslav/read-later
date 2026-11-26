@@ -16,6 +16,14 @@ import { applyI18n, currentLang, initI18n, t } from '../modules/ui/i18n.js'
 import { applyDensity, applyTheme, watchTheme } from '../modules/ui/theme.js'
 import { faviconUrl, letterUrl } from '../modules/ui/favicon.js'
 import { initialKeyState, reduceKeys } from '../modules/ui/keys.js'
+import {
+    clearSelection,
+    createSelection,
+    isSelected,
+    selectionCount,
+    selectAll as selectAllIn,
+    toggleSelection,
+} from '../modules/ui/bulk.js'
 import { progressPercent } from '../modules/domain/item.js'
 import {
     PAGE_SIZE,
@@ -102,6 +110,14 @@ const nodes = {
     confirmDialog: $('confirmDialog'),
     confirmTitle:  $('confirmTitle'),
     confirmMessage: $('confirmMessage'),
+    bulkBar:       $('bulkBar'),
+    bulkCount:     $('bulkCount'),
+    bulkSelectAll: $('bulkSelectAll'),
+    bulkClear:     $('bulkClear'),
+    bulkActions:   $('bulkActions'),
+    tagDialog:     $('tagDialog'),
+    tagInput:      /** @type {HTMLInputElement} */ ($('tagInput')),
+    tagHint:       $('tagHint'),
 }
 
 /** @type {typeof FALLBACK_SETTINGS} */
@@ -122,6 +138,10 @@ let queryToken = 0
 let rowHeight = 64
 let rendered = { start: -1, end: -1 }
 let activeId = null
+/** @type {{selected: string[], anchor: string|null}} */
+let selection = createSelection()
+/** @type {string|null} */
+let tagTarget = null
 let keyState = initialKeyState()
 let searchTimer = 0
 let refreshTimer = 0
@@ -231,6 +251,37 @@ function bindEvents () {
     document.addEventListener('keydown', onKeyDown)
 
     nodes.confirmDialog.addEventListener('close', onConfirmClose)
+
+    nodes.bulkSelectAll.addEventListener('click', () => {
+        const visible = []
+        for (let index = 0; index < total; index += 1) {
+            const item = itemAt(index)
+            if (item) visible.push(item.id)
+        }
+        selection = selectAllIn(visible)
+        paintSelection()
+        rerenderRows()
+    })
+    nodes.bulkClear.addEventListener('click', () => {
+        selection = clearSelection()
+        paintSelection()
+        rerenderRows()
+    })
+    nodes.bulkActions.addEventListener('click', event => {
+        const button = /** @type {HTMLElement} */ (event.target).closest('button[data-bulk]')
+        if (!button) return
+        void runBulk(/** @type {HTMLElement} */ (button).dataset.bulk ?? '')
+    })
+
+    nodes.tagDialog.addEventListener('close', () => {
+        if (nodes.tagDialog.returnValue !== 'save' || !tagTarget) return
+        const tags = nodes.tagInput.value
+            .split(',')
+            .map(tag => tag.trim())
+            .filter(Boolean)
+            .slice(0, 100)
+        void saveTags(tagTarget, tags)
+    })
 
     chrome.runtime.onMessage.addListener(onRuntimeMessage)
 }
@@ -427,6 +478,7 @@ function drawRows (win) {
     nodes.listRows.style.transform = `translateY(${win.offsetY}px)`
     nodes.listRows.replaceChildren(fragment(rows))
     paintActive()
+    paintSelection()
 }
 
 /**
@@ -484,6 +536,15 @@ function createRow (item) {
             },
         },
     }, [
+        el('input', {
+            class: 'rl-select',
+            type: 'checkbox',
+            attrs: {
+                'aria-label': t('archive_select_all'),
+                'data-select': item.id,
+                ...(isSelected(selection, item.id) ? { checked: 'checked' } : {}),
+            },
+        }),
         el('img', {
             class: 'rl-row-favicon',
             attrs: { alt: '', loading: 'lazy', src: faviconUrl(item.url, 16) },
@@ -510,6 +571,9 @@ function createRow (item) {
  */
 function rowActions (item) {
     const buttons = []
+
+    buttons.push(actionButton(item, 'pin', item.pinned ? t('popup_action_unpin') : t('popup_action_pin')))
+    buttons.push(actionButton(item, 'tags', t('archive_tags')))
 
     if (item.status === 'inbox') {
         buttons.push(actionButton(item, 'archive', t('popup_action_archive')))
@@ -707,6 +771,20 @@ function onListClick (event) {
     const target = /** @type {HTMLElement|null} */ (event.target)
     if (!target) return
 
+    const box = target.closest('input[data-select]')
+    if (box) {
+        const id = /** @type {HTMLInputElement} */ (box).dataset.select ?? ''
+        const visible = []
+        for (let index = 0; index < total; index += 1) {
+            const item = itemAt(index)
+            if (item) visible.push(item.id)
+        }
+        selection = toggleSelection(selection, id, visible, { range: event.shiftKey })
+        paintSelection()
+        rerenderRows()
+        return
+    }
+
     const button = target.closest('button[data-action]')
     if (button) {
         event.preventDefault()
@@ -745,6 +823,8 @@ function perform (action) {
         case 'restore': return setStatus(id, 'inbox')
         case 'trash': return setStatus(id, 'trashed')
         case 'delete-forever': return askDelete(id)
+        case 'pin': return togglePin(id)
+        case 'tags': return openTags(id)
         default:
     }
 }
@@ -795,8 +875,8 @@ async function copyActive () {
     }
 }
 
-async function togglePin () {
-    const item = activeId ? findItem(activeId) : null
+async function togglePin (id = activeId) {
+    const item = id ? findItem(id) : null
     if (!item) return
     try {
         await rpc('item:update', { id: item.id, patch: { pinned: !item.pinned } })
@@ -804,6 +884,111 @@ async function togglePin () {
     } catch (error) {
         showError(error)
     }
+}
+
+/**
+ * @param {string} id
+ */
+function openTags (id) {
+    const item = findItem(id)
+    if (!item) return
+    tagTarget = id
+    nodes.tagHint.textContent = t('archive_tags_hint')
+    nodes.tagInput.value = (item.tags ?? []).join(', ')
+    nodes.tagDialog.returnValue = ''
+    nodes.tagDialog.showModal()
+    nodes.tagInput.focus()
+}
+
+/**
+ * @param {string} id
+ * @param {string[]} tags
+ */
+async function saveTags (id, tags) {
+    tagTarget = null
+    try {
+        await rpc('item:update', { id, patch: { tags } })
+        await reload({ keepScroll: true })
+    } catch (error) {
+        showError(error)
+    }
+}
+
+function rerenderRows () {
+    rendered = { start: -1, end: -1 }
+    void render()
+}
+
+function paintSelection () {
+    const count = selectionCount(selection)
+    nodes.bulkBar.hidden = count === 0
+    nodes.bulkCount.textContent = t('archive_selected', { n: count })
+
+    for (const box of nodes.listRows.querySelectorAll('input[data-select]')) {
+        const input = /** @type {HTMLInputElement} */ (box)
+        input.checked = isSelected(selection, input.dataset.select ?? '')
+    }
+}
+
+/**
+ * @param {string} action
+ */
+async function runBulk (action) {
+    const ids = [...selection.selected]
+    if (ids.length === 0) return
+
+    try {
+        if (action === 'export') {
+            const data = await rpc('export:json', { ids })
+            downloadText(String(data?.json ?? ''), String(data?.filename ?? 'read-later.json'), 'application/json')
+            return
+        }
+
+        if (action === 'delete') {
+            askBulkDelete(ids)
+            return
+        }
+
+        const status = action === 'archive' ? 'archived' : action === 'restore' ? 'inbox' : 'trashed'
+        for (const id of ids) {
+            await rpc('item:set-status', { id, status })
+        }
+        selection = clearSelection()
+        await reload({ keepScroll: true })
+    } catch (error) {
+        showError(error)
+    }
+}
+
+/**
+ * @param {string[]} ids
+ */
+function askBulkDelete (ids) {
+    confirmAction = async () => {
+        try {
+            await rpc('item:delete-forever', { ids, confirm: true })
+            selection = clearSelection()
+            await reload()
+        } catch (error) {
+            showError(error)
+        }
+    }
+    openConfirm(t('confirm_delete_forever_title'), t('archive_delete_forever_confirm'))
+}
+
+/**
+ * @param {string} text
+ * @param {string} filename
+ * @param {string} type
+ */
+function downloadText (text, filename, type) {
+    const blob = new Blob([text], { type })
+    const url = URL.createObjectURL(blob)
+    const link = el('a', { href: url, attrs: { download: filename } })
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 15000)
 }
 
 /**

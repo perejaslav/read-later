@@ -460,6 +460,9 @@
     "options_data_import_replace_confirm": {
         "message": "Заменить все записи? Сначала будет скачана резервная копия."
     },
+    "options_data_import_replace_sync": {
+        "message": "Записи, которых нет в файле, удалятся и из Chrome Sync на других устройствах."
+    },
     "options_data_import_report": {
         "message": "Принято: {accepted}, пропущено: {skipped}, дубликатов: {duplicates}, ошибок: {errors}"
     },
@@ -741,5 +744,65 @@
     },
     "options_save_all_tabs_report": {
         "message": "Сохранено {saved}, пропущено {skipped}"
+    },
+    "options_data_unavailable": {
+        "message": "Инструменты данных недоступны: фоновый обработчик не ответил."
+    },
+    "options_data_import_bookmarks": {
+        "message": "Импорт закладок HTML"
+    },
+    "options_data_import_bookmarks_hint": {
+        "message": "Файл закладок Chrome; папки становятся одной строкой записей без тегов."
+    },
+    "options_data_export_local": {
+        "message": "Скачать только локальные записи"
+    },
+    "options_data_backup": {
+        "message": "Скачать резервную копию до миграции"
+    },
+    "options_data_backup_hint": {
+        "message": "Сырые данные, которые форк оставил до создания нового хранилища."
+    },
+    "options_data_backup_none": {
+        "message": "Резервной копии до миграции нет"
+    },
+    "options_data_export_selected": {
+        "message": "Экспорт выделенного"
+    },
+    "options_data_apply": {
+        "message": "Применить"
+    },
+    "options_data_preview": {
+        "message": "Предпросмотр"
+    },
+    "archive_bulk_delete": {
+        "message": "Удалить навсегда"
+    },
+    "archive_bulk_export": {
+        "message": "Экспорт выделенного"
+    },
+    "archive_select_all": {
+        "message": "Выбрать всё на странице"
+    },
+    "archive_clear_selection": {
+        "message": "Снять выделение"
+    },
+    "archive_tags": {
+        "message": "Теги"
+    },
+    "archive_tags_hint": {
+        "message": "Теги через запятую"
+    },
+    "archive_tags_saved": {
+        "message": "Теги сохранены"
+    },
+    "popup_tags": {
+        "message": "Теги"
+    },
+    "popup_tags_hint": {
+        "message": "Теги через запятую"
+    },
+    "popup_tags_saved": {
+        "message": "Теги сохранены"
     }
 }

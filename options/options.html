@@ -232,7 +232,21 @@
                         <strong data-i18n="options_data_import">Import JSON</strong>
                         <small id="import-hint" data-i18n="options_data_import_hint">A file up to 25 MiB; a preview is shown before writing</small>
                     </span>
-                    <button type="button" class="secondary-button" data-i18n="options_data_import" aria-describedby="import-hint" disabled>Import JSON</button>
+                    <span class="button-row">
+                        <input id="importFile" type="file" accept="application/json,.json" hidden>
+                        <button id="importButton" type="button" class="secondary-button" data-i18n="options_data_import" aria-describedby="import-hint">Import JSON</button>
+                    </span>
+                </div>
+
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="options_data_import_bookmarks">Import bookmarks HTML</strong>
+                        <small id="bookmarks-hint" data-i18n="options_data_import_bookmarks_hint">A Chrome bookmarks file; folders become one line of tags-free records.</small>
+                    </span>
+                    <span class="button-row">
+                        <input id="bookmarksFile" type="file" accept="text/html,.html" hidden>
+                        <button id="bookmarksButton" type="button" class="secondary-button" data-i18n="options_data_import_bookmarks" aria-describedby="bookmarks-hint">Import bookmarks HTML</button>
+                    </span>
                 </div>
 
                 <div class="option-row static-row">
@@ -240,8 +254,34 @@
                         <strong data-i18n="options_data_export">Export</strong>
                         <small id="export-hint" data-i18n="options_data_export_warning">HTML and CSV do not keep reading or video progress.</small>
                     </span>
-                    <button type="button" class="secondary-button" data-i18n="options_data_export_json" aria-describedby="export-hint" disabled>Download JSON</button>
+                    <span class="button-row">
+                        <button id="exportJson" type="button" class="secondary-button" data-i18n="options_data_export_json" aria-describedby="export-hint">Download JSON</button>
+                        <button id="exportHtml" type="button" class="secondary-button" data-i18n="options_data_export_html" aria-describedby="export-hint">Download HTML</button>
+                        <button id="exportCsv" type="button" class="secondary-button" data-i18n="options_data_export_csv" aria-describedby="export-hint">Download CSV</button>
+                        <button id="exportLocal" type="button" class="secondary-button" data-i18n="options_data_export_local">Download local records only</button>
+                    </span>
                 </div>
+
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="options_save_all_tabs">Save all tabs in this window</strong>
+                    </span>
+                    <span class="button-row">
+                        <button id="saveWindow" type="button" class="secondary-button" data-i18n="options_save_all_tabs">Save all tabs in this window</button>
+                    </span>
+                </div>
+
+                <div class="option-row static-row">
+                    <span>
+                        <strong data-i18n="options_data_backup">Download the pre-migration backup</strong>
+                        <small id="backup-hint" data-i18n="options_data_backup_hint">The raw data the fork kept before the new storage was created.</small>
+                    </span>
+                    <span class="button-row">
+                        <button id="backupDownload" type="button" class="secondary-button" data-i18n="options_data_backup" aria-describedby="backup-hint">Download the pre-migration backup</button>
+                    </span>
+                </div>
+
+                <p id="dataStatus" class="status-text" role="status" aria-live="polite"></p>
             </div>
         </section>
 
@@ -330,5 +370,31 @@
         </section>
     </main>
 </div>
+
+<dialog id="importDialog" class="data-dialog">
+    <h2 data-i18n="options_data_import">Import JSON</h2>
+    <p id="importReport" class="status-text" role="status" aria-live="polite"></p>
+    <fieldset class="import-modes">
+        <legend data-i18n="options_data_import">Import JSON</legend>
+        <label><input type="radio" name="importMode" value="merge" checked><span data-i18n="options_data_import_merge">Merge with current</span></label>
+        <label><input type="radio" name="importMode" value="replace"><span data-i18n="options_data_import_replace">Replace everything</span></label>
+    </fieldset>
+    <p id="importReplaceHint" class="muted-text" data-i18n="options_data_import_replace_confirm" hidden>Replace every record? A backup will be downloaded first.</p>
+    <p id="importReplaceSync" class="muted-text" data-i18n="options_data_import_replace_sync" hidden>Records that are not in the file are also removed from Chrome Sync on your other devices.</p>
+    <p id="importError" class="status-text" role="alert" hidden></p>
+    <div class="data-dialog-actions">
+        <button id="importCancel" type="button" data-i18n="common_cancel">Cancel</button>
+        <button id="importApply" type="button" class="secondary-button" data-i18n="options_data_apply">Apply</button>
+    </div>
+</dialog>
+
+<dialog id="confirmDialog" class="data-dialog">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmMessage"></p>
+    <div class="data-dialog-actions">
+        <button id="confirmCancel" type="button" data-i18n="common_cancel">Cancel</button>
+        <button id="confirmOk" type="button" class="secondary-button" data-i18n="common_confirm">Confirm</button>
+    </div>
+</dialog>
 </body>
 </html>

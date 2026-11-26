@@ -89,6 +89,19 @@
         <button id="resetFilters" class="rl-reset" type="button" hidden
                 data-i18n="common_reset_filters">Reset filters</button>
     </div>
+
+    <div id="bulkBar" class="rl-bulk" role="region" aria-label="Bulk actions" hidden>
+        <span id="bulkCount" class="rl-bulk-count" aria-live="polite"></span>
+        <div id="bulkActions" class="rl-bulk-actions">
+            <button type="button" data-bulk="archive" data-i18n="archive_bulk_archive">Archive</button>
+            <button type="button" data-bulk="restore" data-i18n="archive_bulk_restore">Restore</button>
+            <button type="button" data-bulk="trash" data-i18n="archive_bulk_trash">Move to trash</button>
+            <button type="button" data-bulk="delete" data-i18n="archive_bulk_delete">Delete forever</button>
+            <button type="button" data-bulk="export" data-i18n="archive_bulk_export">Export selected</button>
+        </div>
+        <button id="bulkSelectAll" type="button" data-i18n="archive_select_all">Select all on this page</button>
+        <button id="bulkClear" type="button" data-i18n="archive_clear_selection">Clear selection</button>
+    </div>
 </header>
 
 <div id="errorBanner" class="rl-banner" role="alert" hidden>
@@ -109,6 +122,20 @@
                 data-i18n="common_reset_filters">Reset filters</button>
     </div>
 </main>
+
+<dialog id="tagDialog" class="rl-dialog">
+    <form method="dialog">
+        <h2 data-i18n="archive_tags">Tags</h2>
+        <label class="rl-field" for="tagInput">
+            <span id="tagHint" data-i18n="archive_tags_hint">Separate tags with commas</span>
+        </label>
+        <input id="tagInput" class="rl-tag-input" type="text" autocomplete="off" spellcheck="false">
+        <div class="rl-dialog-actions">
+            <button value="cancel" data-i18n="common_cancel">Cancel</button>
+            <button value="save" class="rl-danger" data-i18n="common_save">Save</button>
+        </div>
+    </form>
+</dialog>
 
 <dialog id="confirmDialog" class="rl-dialog">
     <form method="dialog">

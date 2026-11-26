@@ -577,3 +577,35 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.rl-tag-editor {
+    display: flex;
+    gap: var(--rl-space-2);
+    align-items: center;
+    padding: var(--rl-space-2) var(--rl-space-3);
+    border-top: 1px solid var(--rl-border);
+    background: var(--rl-surface);
+}
+
+.rl-tag-editor[hidden] {
+    display: none;
+}
+
+.rl-tag-label {
+    flex: none;
+    color: var(--rl-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.rl-tag-input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--rl-border);
+    border-radius: var(--rl-radius-sm);
+    background: var(--rl-surface-subtle);
+    color: var(--rl-text);
+    font: inherit;
+}

@@ -15,6 +15,7 @@ import { applyDensity, applyTheme, watchTheme } from '../modules/ui/theme.js'
 import { applyI18n, initI18n, t } from '../modules/ui/i18n.js'
 import { el } from '../modules/ui/dom.js'
 import { DEFAULTS, onSettingsChanged } from '../modules/storage/settings.js'
+import { MAX_IMPORT_BYTES } from '../modules/domain/importer.js'
 import {
     controlState,
     errorKeyFor,
@@ -75,6 +76,34 @@ const localOnlyList = byId('localOnlyList')
 const localOnlyEmpty = byId('localOnlyEmpty')
 const versionText = byId('appVersion')
 const licenseText = byId('licenseText')
+const dataStatus = byId('dataStatus')
+const importFile = /** @type {HTMLInputElement} */ (byId('importFile'))
+const importButton = /** @type {HTMLButtonElement} */ (byId('importButton'))
+const bookmarksFile = /** @type {HTMLInputElement} */ (byId('bookmarksFile'))
+const bookmarksButton = /** @type {HTMLButtonElement} */ (byId('bookmarksButton'))
+const exportJsonButton = /** @type {HTMLButtonElement} */ (byId('exportJson'))
+const exportHtmlButton = /** @type {HTMLButtonElement} */ (byId('exportHtml'))
+const exportCsvButton = /** @type {HTMLButtonElement} */ (byId('exportCsv'))
+const exportLocalButton = /** @type {HTMLButtonElement} */ (byId('exportLocal'))
+const saveWindowButton = /** @type {HTMLButtonElement} */ (byId('saveWindow'))
+const backupDownload = /** @type {HTMLButtonElement} */ (byId('backupDownload'))
+const importDialog = /** @type {HTMLDialogElement} */ (byId('importDialog'))
+const importReport = byId('importReport')
+const importReplaceHint = byId('importReplaceHint')
+const importReplaceSync = byId('importReplaceSync')
+const importError = byId('importError')
+const importApply = /** @type {HTMLButtonElement} */ (byId('importApply'))
+const importCancel = /** @type {HTMLButtonElement} */ (byId('importCancel'))
+const confirmDialog = /** @type {HTMLDialogElement} */ (byId('confirmDialog'))
+const confirmTitle = byId('confirmTitle')
+const confirmMessage = byId('confirmMessage')
+const confirmOk = /** @type {HTMLButtonElement} */ (byId('confirmOk'))
+const confirmCancel = /** @type {HTMLButtonElement} */ (byId('confirmCancel'))
+
+/** @type {{text: string, uploadId: string|null, mode: 'merge'|'replace'}|null} */
+let pendingImport = null
+/** @type {(() => void)|null} */
+let confirmAction = null
 
 /**
  * One request to the worker. A dead worker or a lost port answers as a
@@ -431,6 +460,354 @@ function onRuntimeMessage (message) {
     void loadStorage()
 }
 
+/**
+ * @param {string} text
+ */
+function setDataStatus (text) {
+    dataStatus.textContent = text
+}
+
+/**
+ * Offer a file to the user without the `downloads` permission.
+ * @param {string} text
+ * @param {string} filename
+ * @param {string} type
+ */
+function downloadText (text, filename, type) {
+    const blob = new Blob([text], { type })
+    const url = URL.createObjectURL(blob)
+    const link = el('a', { href: url, attrs: { download: filename } })
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 15000)
+}
+
+/**
+ * @param {unknown} reply
+ * @param {string} [fallback]
+ */
+function reportFailure (reply, fallback = '') {
+    const code = reply && typeof reply === 'object' && 'code' in reply ? String(reply.code) : ''
+    const message = reply && typeof reply === 'object' && 'message' in reply ? String(reply.message) : ''
+    if (code === 'unknown-type' || code === 'forbidden-sender') {
+        setDataStatus(t('options_data_unavailable'))
+        return
+    }
+    setDataStatus(message || fallback || t('error_generic'))
+}
+
+/**
+ * @param {string} text
+ * @param {string} filename
+ */
+function downloadJson (text, filename) {
+    downloadText(text, filename, 'application/json')
+}
+
+async function exportWith (type, payload = {}, fallback = '') {
+    const answer = await rpc(type, payload)
+    if (!answer.ok) {
+        reportFailure(answer, fallback)
+        return
+    }
+    const data = answer.data ?? {}
+    downloadText(
+        String(data.json ?? data.text ?? ''),
+        String(data.filename ?? 'read-later.txt'),
+        type === 'export:json' ? 'application/json'
+            : type === 'export:csv' ? 'text/csv'
+                : 'text/html'
+    )
+    setDataStatus('')
+}
+
+/**
+ * @param {File} file
+ * @returns {Promise<string|null>}
+ */
+async function readPickedFile (file) {
+    if (file.size > MAX_IMPORT_BYTES) {
+        setDataStatus(t('error_import_too_large'))
+        return null
+    }
+    try {
+        return await file.text()
+    } catch {
+        setDataStatus(t('error_import_invalid'))
+        return null
+    }
+}
+
+/**
+ * A file longer than one message is uploaded in pieces; the worker joins them.
+ * @param {string} text
+ * @returns {Promise<string|null>}
+ */
+async function uploadImport (text) {
+    const uploadId = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^\w-]/g, '')
+    const size = 300000
+    for (let offset = 0; offset < text.length; offset += size) {
+        const chunk = text.slice(offset, offset + size)
+        const answer = await rpc('import:upload', { uploadId, chunk })
+        if (!answer.ok) {
+            reportFailure(answer, t('error_import_invalid'))
+            return null
+        }
+    }
+    return uploadId
+}
+
+/**
+ * @param {{text: string, uploadId: string|null, mode: 'merge'|'replace'}} source
+ * @param {'merge'|'replace'} mode
+ */
+async function previewImport (source, mode) {
+    const payload = source.uploadId ? { uploadId: source.uploadId, mode } : { text: source.text, mode }
+    const answer = await rpc('import:preview', payload)
+    if (!answer.ok) {
+        reportFailure(answer, t('error_import_invalid'))
+        importError.textContent = dataStatus.textContent || t('error_import_invalid')
+        importError.hidden = false
+        importReport.textContent = ''
+        return false
+    }
+
+    const report = answer.data?.report ?? {}
+    importError.hidden = true
+    importReport.textContent = t('options_data_import_report', {
+        accepted: report.accepted ?? 0,
+        skipped: report.skipped ?? 0,
+        duplicates: report.duplicates ?? 0,
+        errors: report.errors ?? 0,
+    })
+    importReplaceHint.hidden = mode !== 'replace'
+    importReplaceSync.hidden = mode !== 'replace'
+    setDataStatus('')
+    return true
+}
+
+/**
+ * @returns {'merge'|'replace'}
+ */
+function chosenMode () {
+    const checked = importDialog.querySelector('input[name="importMode"]:checked')
+    return checked && /** @type {HTMLInputElement} */ (checked).value === 'replace' ? 'replace' : 'merge'
+}
+
+async function openImportPreview () {
+    const file = importFile.files && importFile.files[0]
+    if (!file) return
+
+    const text = await readPickedFile(file)
+    importFile.value = ''
+    if (text === null) return
+
+    const uploadId = text.length > 300000 ? await uploadImport(text) : null
+    if (text.length > 300000 && uploadId === null) return
+
+    pendingImport = { text, uploadId, mode: 'merge' }
+    importDialog.showModal()
+    await previewImport(pendingImport, 'merge')
+}
+
+async function applyPendingImport () {
+    if (!pendingImport) return
+
+    const mode = chosenMode()
+    pendingImport.mode = mode
+    importApply.disabled = true
+
+    if (mode === 'replace') {
+        // The backup is downloaded before anything is replaced; the dialog says
+        // that this also drops the sync copies of the removed records.
+        const backup = await rpc('export:json')
+        if (backup.ok) {
+            downloadJson(String(backup.data?.json ?? ''), String(backup.data?.filename ?? 'read-later-backup.json'))
+        } else {
+            reportFailure(backup, t('error_import_invalid'))
+            importApply.disabled = false
+            return
+        }
+    }
+
+    const answer = await rpc('import:apply', {
+        ...(pendingImport.uploadId ? { uploadId: pendingImport.uploadId } : { text: pendingImport.text }),
+        mode,
+        confirm: mode === 'replace',
+    })
+    importApply.disabled = false
+
+    if (!answer.ok) {
+        reportFailure(answer, t('error_import_invalid'))
+        importError.textContent = dataStatus.textContent || t('error_import_invalid')
+        importError.hidden = false
+        return
+    }
+
+    const report = answer.data?.report ?? {}
+    pendingImport = null
+    importDialog.close()
+    setDataStatus(t('options_data_import_report', {
+        accepted: report.accepted ?? 0,
+        skipped: report.skipped ?? 0,
+        duplicates: report.duplicates ?? 0,
+        errors: report.errors ?? 0,
+    }))
+    await loadStorage()
+}
+
+async function importBookmarksFile () {
+    const file = bookmarksFile.files && bookmarksFile.files[0]
+    if (!file) return
+
+    const text = await readPickedFile(file)
+    bookmarksFile.value = ''
+    if (text === null) return
+
+    const answer = await rpc('bookmarks:import-html', { text })
+    if (!answer.ok) {
+        reportFailure(answer, t('error_import_invalid'))
+        return
+    }
+
+    const report = answer.data?.report ?? {}
+    setDataStatus(t('options_data_import_report', {
+        accepted: report.accepted ?? 0,
+        skipped: report.skipped ?? 0,
+        duplicates: report.duplicates ?? 0,
+        errors: report.errors ?? 0,
+    }))
+    await loadStorage()
+}
+
+async function exportLocalOnly () {
+    const list = await rpc('list:query', { section: 'all', source: 'local', limit: 5000 })
+    if (!list.ok) {
+        reportFailure(list)
+        return
+    }
+
+    const ids = (list.data?.items ?? []).map((item) => item.id).filter(Boolean)
+    if (ids.length === 0) {
+        setDataStatus(t('options_storage_local_only_empty'))
+        return
+    }
+    await exportWith('export:json', { ids })
+}
+
+async function downloadBackup () {
+    const answer = await rpc('backup:export', {})
+    if (!answer.ok) {
+        reportFailure(answer, t('options_data_backup_none'))
+        return
+    }
+    downloadJson(String(answer.data?.json ?? ''), String(answer.data?.filename ?? 'read-later-backup.json'))
+    setDataStatus('')
+}
+
+/**
+ * @param {string} title
+ * @param {string} message
+ * @param {() => void} action
+ */
+function askConfirm (title, message, action) {
+    confirmTitle.textContent = title
+    confirmMessage.textContent = message
+    confirmAction = action
+    confirmDialog.showModal()
+}
+
+async function saveAllTabs () {
+    let windowId
+    let count = 0
+    try {
+        const tabs = await chrome.tabs.query({ currentWindow: true })
+        count = tabs.length
+        windowId = tabs[0]?.windowId
+    } catch {
+        setDataStatus(t('error_generic'))
+        return
+    }
+
+    askConfirm(
+        t('options_save_all_tabs'),
+        `${t('options_save_all_tabs_confirm')} (${count})`,
+        () => {
+            // The permission request must run straight from this click.
+            void requestWindowSave(windowId)
+        }
+    )
+}
+
+/**
+ * @param {number|undefined} windowId
+ */
+async function requestWindowSave (windowId) {
+    try {
+        if (!chrome.permissions?.request) {
+            setDataStatus(t('options_sites_permission_denied'))
+            return
+        }
+        const granted = await chrome.permissions.request({ permissions: ['tabs'] })
+        if (!granted) {
+            setDataStatus(t('options_sites_permission_denied'))
+            return
+        }
+    } catch {
+        setDataStatus(t('options_sites_permission_denied'))
+        return
+    }
+
+    const answer = await rpc('tabs:save-window', { windowId, confirm: true })
+    if (!answer.ok) {
+        reportFailure(answer)
+        return
+    }
+    setDataStatus(t('options_save_all_tabs_report', {
+        saved: answer.data?.saved ?? 0,
+        skipped: answer.data?.skipped ?? 0,
+    }))
+    await loadStorage()
+}
+
+function bindDataTools () {
+    importButton.addEventListener('click', () => importFile.click())
+    importFile.addEventListener('change', () => void openImportPreview())
+    bookmarksButton.addEventListener('click', () => bookmarksFile.click())
+    bookmarksFile.addEventListener('change', () => void importBookmarksFile())
+
+    exportJsonButton.addEventListener('click', () => void exportWith('export:json'))
+    exportHtmlButton.addEventListener('click', () => void exportWith('export:html'))
+    exportCsvButton.addEventListener('click', () => void exportWith('export:csv'))
+    exportLocalButton.addEventListener('click', () => void exportLocalOnly())
+    backupDownload.addEventListener('click', () => void downloadBackup())
+    saveWindowButton.addEventListener('click', () => void saveAllTabs())
+
+    importCancel.addEventListener('click', () => {
+        if (pendingImport?.uploadId) void rpc('import:upload', { uploadId: pendingImport.uploadId, discard: true })
+        pendingImport = null
+        importDialog.close()
+    })
+    importApply.addEventListener('click', () => void applyPendingImport())
+    for (const radio of importDialog.querySelectorAll('input[name="importMode"]')) {
+        radio.addEventListener('change', () => {
+            if (pendingImport) void previewImport(pendingImport, chosenMode())
+        })
+    }
+
+    confirmCancel.addEventListener('click', () => {
+        confirmAction = null
+        confirmDialog.close()
+    })
+    confirmOk.addEventListener('click', () => {
+        const action = confirmAction
+        confirmAction = null
+        confirmDialog.close()
+        if (action) action()
+    })
+}
+
 function bindEvents () {
     document.addEventListener('change', onControlChange)
 
@@ -450,6 +827,7 @@ function bindEvents () {
 
 async function init () {
     bindEvents()
+    bindDataTools()
 
     const answer = await rpc('settings:get')
     const initial = answer.ok && answer.data?.settings

@@ -345,3 +345,58 @@ kbd {
         min-width: 72px;
     }
 }
+
+/* Data tools: several buttons in one row and the two dialogs. */
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.data-dialog {
+    width: min(560px, calc(100vw - 32px));
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.data-dialog::backdrop {
+    background: rgb(0 0 0 / 40%);
+}
+
+.data-dialog h2 {
+    margin-top: 0;
+}
+
+.data-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.import-modes {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 0;
+    border: 0;
+}
+
+.import-modes label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+@media (max-width: 680px) {
+    .button-row {
+        justify-content: flex-start;
+        margin-left: 0;
+    }
+}
