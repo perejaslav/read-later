@@ -56,8 +56,6 @@
 
 ### Известные проблемы
 
-- Автоматическая миграция старого хранилища не запускается: `runMigrations()` не
-  вызывается из service worker. Модуль и его тесты готовы. См. `docs/TEST-REPORT.md`.
 - В `dist/` и ZIP попадают устаревшие `modules/libraries/dexie.min.js`,
   `modules/localStore/`, `modules/prototypes/`: сборка копирует `modules/` целиком.
 - Поиск в popup: P95 117 мс при цели ≤100 мс; 90 мс из них — фиксированная задержка

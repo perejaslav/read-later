@@ -20,6 +20,7 @@
  * shipped `dist/` untouched. The difference is printed in the report.
  */
 import { chromium } from 'playwright'
+import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -207,9 +208,12 @@ let main
 let progressContext
 
 try {
-    if (!existsSync(join(dist, 'manifest.json'))) {
-        throw new Error('dist/manifest.json is missing — run `bun run build` first')
-    }
+    // Always test a fresh dist/: a stale build once hid a fixed defect.
+    console.log('building dist/ ...')
+    execFileSync(process.execPath, [join(root, 'scripts', 'build.mjs')], {
+        cwd: root,
+        stdio: 'inherit',
+    })
     mkdirSync(screenshots, { recursive: true })
 
     // ---------------------------------------------------------------- shipped dist
@@ -555,16 +559,27 @@ try {
         noAccess.ok === true && (noAccess.data.item.progress?.scroll ?? null) === null,
         `progress ${JSON.stringify(noAccess.data?.item?.progress)}`)
 
-    // ---------------------------------------------------------------- known defect: migration never runs
+    // ---------------------------------------------------------------- migration on start
+    // The worker runs the migration from onInstalled/onStartup. Wait for the
+    // journal to settle before reading it: the check must not race the start.
+    await pworker.evaluate(async () => {
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+            const stored = await chrome.storage.local.get('rl:migration:state')
+            const state = stored['rl:migration:state']
+            if (state?.status === 'done' || state?.status === 'failed') return
+            await new Promise(done => setTimeout(done, 100))
+        }
+    })
     const migrationState = await pworker.evaluate(async () => {
         const all = await chrome.storage.local.get('rl:migration:state')
         return all['rl:migration:state'] ?? null
     })
     record('the automatic migration from the old storage runs (R43, R94, A13)',
-        false,
+        migrationState !== null && migrationState.status === 'done',
         migrationState === null
-            ? 'defect: background/background.js never calls runMigrations(); state is absent after a clean start'
-            : `state ${JSON.stringify(migrationState)}`)
+            ? 'rl:migration:state is absent after a clean start'
+            : `status ${migrationState.status}, schemaVersion ${migrationState.schemaVersion}, ` +
+              `count ${migrationState.count ?? 0}, skipped ${migrationState.skipped ?? 0}`)
 
     await pctx.close()
 

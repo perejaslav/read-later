@@ -148,10 +148,11 @@ IndexedDB `read-later`             chrome.storage.local (`rl:*`)
 удалить исходные ключи. Журнал шагов лежит в `rl:migration:state`; прерванный запуск
 продолжается с журнала, а не начинается заново. Повторный запуск идемпотентен.
 
-**Известный дефект 1.0.0:** `runMigrations()` не вызывается из
-`background/background.js`, поэтому автоматический перенос при старте не происходит.
-Сам модуль и его сценарии (включая аварию посередине и повторный запуск) покрыты
-`tests/storage/migration.test.mjs`. Подробности — в `docs/TEST-REPORT.md`.
+Запуск: `background/lifecycle.js` вызывает `runMigrations()` первым шагом `start()`
+на `onInstalled` и `onStartup`; сбой миграции не останавливает меню, alarms и badge,
+но виден в журнале и в консоли worker. Модуль и его сценарии (включая аварию
+посередине и повторный запуск) покрыты `tests/storage/migration.test.mjs`; факт
+запуска в браузере проверяет `scripts/e2e.mjs` по `rl:migration:state`.
 
 ## 6. Сборка и поставка
 

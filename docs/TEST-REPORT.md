@@ -29,7 +29,7 @@ Chromium из Playwright, а не системный Chrome.
 ```
 tsc --noEmit        прошёл
 eslint .            0 errors, 1 warning
-bun test            396 pass, 0 fail, 2333 expect() calls, 35 files
+bun test            399 pass, 0 fail, 2347 expect() calls, 36 files
 ```
 
 Единственное предупреждение — `archive/archiveView.test.mjs:110` (`no-shadow`),
@@ -39,20 +39,20 @@ bun test            396 pass, 0 fail, 2333 expect() calls, 35 files
 ### `bun run build`
 
 ```
-build: 83 files, 675.2 KiB in dist/
+build: 84 files, 676.8 KiB in dist/
 ```
 
 ### `bun run zip`
 
 ```
-read-later-1.0.0.zip  221142 bytes  83 files
-SHA-256: 9e6a29246e21dd26057c441f7457002f85a71c88040d9a3f0a3ea3b4a4203fc0
+read-later-1.0.0.zip  221927 bytes  84 files
+SHA-256: c04b54fecf43e78121bc105bd69dcdcd26e9714ef8019e95a848aebb841e02e7
 ```
 
 Проверка содержимого ZIP (`System.IO.Compression.ZipFile`):
 
 Два последовательных прогона `bun run zip` на одном дереве дали одинаковый
-SHA-256 (`9e6a2924…03fc0`), то есть архив воспроизводим.
+SHA-256 (`c04b54fe…02e7`), то есть архив воспроизводим.
 
 | Проверка | Результат |
 |---|---|
@@ -79,12 +79,13 @@ service worker это не проверяет — см. дефект 1.
 ### `bun run e2e`
 
 Команда: Playwright, Chromium, временный профиль в системном temp,
-`--disable-extensions-except=dist --load-extension=dist`. Профиль удаляется в конце,
-в репозитории мусора не остаётся.
+`--disable-extensions-except=dist --load-extension=dist`. Перед запуском сам скрипт
+выполняет `bun scripts/build.mjs`, поэтому устаревший `dist/` не может дать ложный
+результат. Профиль удаляется в конце, в репозитории мусора не остаётся.
 
 ```
-25 сценариев: 24 passed, 1 failed
-exit code 1 — единственное падение это подтверждённый дефект миграции, а не сбой прогона
+25 сценариев: 25 passed, 0 failed
+exit code 0
 ```
 
 | Сценарий | Результат |
@@ -112,7 +113,7 @@ exit code 1 — единственное падение это подтверж�
 | восстановление позиции при открытии: 0.450 из 0.450 | PASS |
 | прокрутка сохранённой страницы обновляет прогресс до 0.720 | PASS |
 | ссылка без доступа к сайту: запись есть, прогресс `null` | PASS |
-| автоматическая миграция старого хранилища | **FAIL** — `runMigrations()` не вызывается (дефект ниже) |
+| автоматическая миграция старого хранилища | PASS (`status done`, `schemaVersion 1`, `count 0`) |
 | ошибки JavaScript в консоли worker и страниц | PASS (clean) |
 
 Для сценариев прогресса использована временная копия `dist/` с
@@ -157,27 +158,25 @@ headless тот же запрос возвращает `false`. Все оста�
 | A10 | **частично** | Клавиши, поиск, RU/EN, кириллица через `physicalKeys` — PASS; клавиши работают в половинном CSS-viewport (эмуляция 200 % зума) — PASS. Настоящий системный/браузерный зум 200 % — NOT RUN. |
 | A11 | **NOT RUN** | Импорт битого/опасного JSON в браузере не гонялся; покрыт `tests/domain/importer.test.mjs`, включая лимиты и схему. |
 | A12 | **частично** | 1000 записей: popup, поиск и сохранение измерены. 10 000 записей и прокрутка — NOT RUN; окно рендера ограничено в коде. |
-| A13 | **FAIL** | Unit-тесты миграции (6 pass, включая аварию посередине и повторный запуск) зелёные, но продукт её не вызывает: дефект проводки, см. ниже. |
+| A13 | **пройдено** | Миграция запускается на `onInstalled`/`onStartup`, журнал в браузере: `status done`, `schemaVersion 1`, `count 0` на чистом профиле; unit-тесты (6 pass) отдельно проверяют аварию посередине и повторный запуск. |
 | A14 | **пройдено** | `dist/` грузится распакованным, консоль worker и страниц чиста; ZIP с `manifest.json` в корне, без тестов, `node_modules`, карт и ключей. |
 | A15 | **NOT RUN** | Реальная доставка Chrome Sync между двумя устройствами: нет доступа к аккаунту заказчика и второму устройству. Два профиля с одним key — только частичная имитация, за подтверждение не выдаётся. |
 
 ## Найденные дефекты
 
-### 1. Миграция старого хранилища не запускается (A13, R43, R94)
+### 1. Миграция старого хранилища не запускалась — исправлено в T03
 
-- Где: `background/background.js:13-22` — импортируется `alarms`, `badge`, `commands`,
-  `handlers`, `menus`, `progress`, `rpc`, `sync`, но **не** `runMigrations` из
-  `modules/storage/migration.js`; вызова `runMigrations()` в `background/` нет.
-- Как воспроизвести: чистый профиль → открыть `chrome-extension://<id>/options/options.html`
-  → в консоли расширения `await chrome.storage.local.get('rl:migration:state')` →
-  ключа нет. Затем положить в `chrome.storage.local`/`sync` ключи старого форка
-  (`https://…`, `saved:https://…`) и перезапустить worker — записи в `items` не
-  появляются.
-- Влияние: старые данные не переносятся, кнопка «Скачать резервную копию до
-  миграции» никогда не активируется. Unit-тесты миграции при этом зелёные, потому
-  что вызывают `runMigrations()` напрямую.
-- E2E: сценарий `the automatic migration from the old storage runs` — FAIL по этой
-  причине; прогон завершается с кодом 1.
+- Было: `background/background.js` не вызывал `runMigrations()`, журнал
+  `rl:migration:state` не появлялся даже на чистом профиле.
+- Сейчас: `background/lifecycle.js:23-37` выполняет миграцию, а
+  `background/lifecycle.js:67-75` регистрирует `onInstalled`/`onStartup`; шаг стоит
+  первым в `start()` и не блокирует остальные.
+- Проверка в браузере: E2E читает журнал после старта — `status done`,
+  `schemaVersion 1`, `count 0`, `skipped 0` на чистом профиле; при старых ключах
+  модуль переносит их (unit-тесты, 6 pass, включая обрыв и повторный запуск).
+- Урок прогона: первый FAIL был получен на `dist/`, собранном до фикса. Теперь
+  `scripts/e2e.mjs` сам вызывает `bun scripts/build.mjs` перед запуском, чтобы
+  сценарий никогда не проверял устаревшую сборку.
 
 ### 2. В `dist/` и ZIP попадают устаревшие модули
 
@@ -210,7 +209,6 @@ headless тот же запрос возвращает `false`. Все оста�
 - A08: видео в реальном браузере (DRM/live/YouTube) — нет фикстура и сети.
 - A11: импорт/экспорт в браузере — только unit-тесты.
 - A12: 10 000 записей и прокрутка.
-- A13: миграция в браузере — дефект проводки; unit-тесты есть.
 - Контекстное меню, команда `Alt+Shift+S`, `Alt+Shift+Z` — UI браузера.
 - 200 % масштаб: проверена эмуляция через половинный CSS-viewport 210×300, не
   системный зум Windows и не `Ctrl+plus` в Chrome.
@@ -236,7 +234,7 @@ headless тот же запрос возвращает `false`. Все оста�
 bun install
 bun run build
 bun run check
-bun run e2e   # ожидаемо 24 PASS / 1 FAIL (дефект миграции) и exit 1
+bun run e2e   # ожидаемо 25 PASS / 0 FAIL и exit 0; скрипт сам собирает dist/
 bun run perf
 bun run zip
 Get-FileHash read-later-1.0.0.zip -Algorithm SHA256
