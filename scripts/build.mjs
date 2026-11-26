@@ -12,7 +12,19 @@ import { join, relative, resolve, sep } from 'node:path'
 const root = resolve(import.meta.dir, '..')
 const dist = join(root, 'dist')
 
-const ENTRIES = ['manifest.json', '_locales', 'icons', 'background', 'content', 'popup', 'archive', 'options', 'modules']
+const ENTRIES = [
+    'manifest.json',
+    '_locales',
+    'icons',
+    'background',
+    'content',
+    'popup',
+    'archive',
+    'options',
+    'modules',
+    'LICENSE',
+    'NOTICE.md',
+]
 
 const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'coverage', '__pycache__'])
 const SKIP_FILE = /(^|\/)(\.DS_Store|Thumbs\.db)$|\.(test|spec)\.[cm]?js$|\.map$|\.d\.ts$/

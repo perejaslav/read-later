@@ -1,6 +1,7 @@
 /**
  * Generate the four extension icons from code — no external assets, no image
- * libraries. Every run produces byte-identical PNGs.
+ * libraries. The mark is a bookmark with a clock: a small reading list that
+ * remembers the place. Every run produces byte-identical PNGs.
  *
  *   bun run icons
  */
@@ -17,7 +18,7 @@ const SS = 4 // supersampling factor for anti-aliasing
 const BG_TOP = [198, 92, 46]
 const BG_BOTTOM = [150, 58, 24]
 const PAGE = [255, 249, 240]
-const LINE = [216, 199, 180]
+const LINE = [214, 196, 176]
 const MARK = [125, 50, 19]
 
 /* ------------------------------------------------------------------ shapes */
@@ -27,6 +28,14 @@ function roundedRect (x0, y0, x1, y1, radius) {
         if (x < x0 || x > x1 || y < y0 || y > y1) return false
         const cx = Math.min(Math.max(x, x0 + radius), x1 - radius)
         const cy = Math.min(Math.max(y, y0 + radius), y1 - radius)
+        const dx = x - cx
+        const dy = y - cy
+        return dx * dx + dy * dy <= radius * radius
+    }
+}
+
+function circle (cx, cy, radius) {
+    return (x, y) => {
         const dx = x - cx
         const dy = y - cy
         return dx * dx + dy * dy <= radius * radius
@@ -51,12 +60,12 @@ function blend (canvas, size, x, y, color, alpha) {
     canvas[index + 3] = outA
 }
 
-function paint (canvas, size, inside, color, { gradient = null } = {}) {
+function paint (canvas, size, inside, color, { gradient = null, alpha = 1 } = {}) {
     for (let y = 0; y < size; y += 1) {
         for (let x = 0; x < size; x += 1) {
             if (!inside(x + 0.5, y + 0.5)) continue
             const rgb = gradient ? gradient(y / size) : color
-            blend(canvas, size, x, y, rgb, 1)
+            blend(canvas, size, x, y, rgb, alpha)
         }
     }
 }
@@ -69,6 +78,10 @@ function mix (a, b, t) {
     ]
 }
 
+/**
+ * Bookmark with a clock: page, text lines, a ribbon at the top right and a
+ * clock over the bottom right corner. Sized to stay readable at 16 px.
+ */
 function drawIcon (pixels) {
     const S = pixels
     const canvas = blankCanvas(S)
@@ -77,21 +90,46 @@ function drawIcon (pixels) {
         gradient: t => mix(BG_TOP, BG_BOTTOM, t),
     })
 
-    const pageX0 = S * 0.25
-    const pageX1 = S * 0.75
-    const pageY0 = S * 0.15
-    const pageY1 = S * 0.85
-    paint(canvas, S, roundedRect(pageX0, pageY0, pageX1, pageY1, S * 0.05), PAGE)
+    const pageX0 = S * 0.20
+    const pageX1 = S * 0.70
+    paint(canvas, S, roundedRect(pageX0, S * 0.13, pageX1, S * 0.87, S * 0.05), PAGE)
 
-    const lineX0 = S * 0.34
-    const widths = [0.30, 0.26, 0.17]
+    const lineX0 = S * 0.28
+    const widths = [0.34, 0.28, 0.20]
     for (let i = 0; i < widths.length; i += 1) {
-        const y0 = S * (0.34 + i * 0.13)
-        const y1 = y0 + S * 0.05
-        paint(canvas, S, roundedRect(lineX0, y0, lineX0 + S * widths[i], y1, S * 0.02), LINE)
+        const y0 = S * (0.28 + i * 0.13)
+        paint(canvas, S, roundedRect(lineX0, y0, lineX0 + S * widths[i], y0 + S * 0.05, S * 0.02), LINE)
     }
 
-    paint(canvas, S, roundedRect(S * 0.57, pageY0, S * 0.71, S * 0.46, S * 0.02), MARK)
+    // Bookmark ribbon with a V notch at the bottom.
+    const ribbonX0 = S * 0.52
+    const ribbonX1 = S * 0.64
+    const ribbonBottom = S * 0.46
+    const notch = (x, y) => {
+        if (y < S * 0.37) return false
+        const progress = (y - S * 0.37) / (ribbonBottom - S * 0.37)
+        const half = (ribbonX1 - ribbonX0) / 2 * progress
+        const middle = (ribbonX0 + ribbonX1) / 2
+        return Math.abs(x - middle) < half
+    }
+    paint(canvas, S, (x, y) => {
+        return x >= ribbonX0 && x <= ribbonX1 && y >= S * 0.13 && y <= ribbonBottom && !notch(x, y)
+    }, MARK)
+
+    // Clock: dark ring, cream face, two hands.
+    const clockX = S * 0.64
+    const clockY = S * 0.70
+    const clockR = S * 0.21
+    paint(canvas, S, circle(clockX, clockY, clockR), MARK)
+    paint(canvas, S, circle(clockX, clockY, clockR * 0.78), PAGE)
+
+    const hand = S * 0.035
+    paint(canvas, S, roundedRect(
+        clockX - hand / 2, clockY - clockR * 0.52, clockX + hand / 2, clockY + hand / 2, hand / 2,
+    ), MARK)
+    paint(canvas, S, roundedRect(
+        clockX - hand / 2, clockY - hand / 2, clockX + clockR * 0.44, clockY + hand / 2, hand / 2,
+    ), MARK)
 
     return canvas
 }
@@ -182,7 +220,8 @@ function downsample (canvas, sourceSize, size) {
                 out[target + 1] = Math.round(g / a)
                 out[target + 2] = Math.round(b / a)
             }
-            out[target + 3] = Math.round(a / count)
+            // Alpha is accumulated in 0..1 and stored in the PNG as 0..255.
+            out[target + 3] = Math.round(a / count * 255)
         }
     }
     return out
@@ -196,11 +235,15 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role=
         </linearGradient>
     </defs>
     <rect width="128" height="128" rx="26" fill="url(#rl-bg)"/>
-    <rect x="32" y="19" width="64" height="90" rx="6" fill="#fff9f0"/>
-    <rect x="44" y="44" width="38" height="6" rx="3" fill="#d8c7b4"/>
-    <rect x="44" y="60" width="33" height="6" rx="3" fill="#d8c7b4"/>
-    <rect x="44" y="76" width="22" height="6" rx="3" fill="#d8c7b4"/>
-    <rect x="73" y="19" width="18" height="39" rx="3" fill="#7d3213"/>
+    <rect x="26" y="17" width="64" height="94" rx="6" fill="#fff9f0"/>
+    <rect x="36" y="36" width="43" height="6" rx="3" fill="#d6c4b0"/>
+    <rect x="36" y="52" width="36" height="6" rx="3" fill="#d6c4b0"/>
+    <rect x="36" y="68" width="26" height="6" rx="3" fill="#d6c4b0"/>
+    <path d="M67 17h15v42l-7.5-11-7.5 11z" fill="#7d3213"/>
+    <circle cx="82" cy="90" r="27" fill="#7d3213"/>
+    <circle cx="82" cy="90" r="21" fill="#fff9f0"/>
+    <rect x="79.5" y="74" width="5" height="19" rx="2.5" fill="#7d3213"/>
+    <rect x="79.5" y="87.5" width="22" height="5" rx="2.5" fill="#7d3213"/>
 </svg>
 `
 
