@@ -790,6 +790,17 @@
     "popup_folder": {
         "message": "Folder"
     },
+    "popup_folders": { "message": "Folders" },
+    "popup_select_visible": { "message": "Select visible" },
+    "popup_select_item": { "message": "Select: {title}" },
+    "popup_selected_count": { "message": "Selected: {n}" },
+    "popup_move_to_folder": { "message": "Move to folder" },
+    "popup_new_folder": { "message": "+ New folder" },
+    "popup_choose_folder": { "message": "Choose a folder" },
+    "popup_folder_required": { "message": "Enter a folder name." },
+    "popup_move_success": { "message": "Moved records: {n}" },
+    "popup_move_partial": { "message": "Could not move {failed} of {total} records" },
+    "popup_move_heading": { "message": "Move to folder" },
     "popup_folder_hint": {
         "message": "Folder name; leave empty for none"
     },

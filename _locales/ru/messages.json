@@ -790,6 +790,17 @@
     "popup_folder": {
         "message": "Папка"
     },
+    "popup_folders": { "message": "Папки" },
+    "popup_select_visible": { "message": "Выбрать видимые" },
+    "popup_select_item": { "message": "Выбрать: {title}" },
+    "popup_selected_count": { "message": "Выбрано: {n}" },
+    "popup_move_to_folder": { "message": "В папку" },
+    "popup_new_folder": { "message": "+ Новая папка" },
+    "popup_choose_folder": { "message": "Выберите папку" },
+    "popup_folder_required": { "message": "Введите название папки." },
+    "popup_move_success": { "message": "Перенесено записей: {n}" },
+    "popup_move_partial": { "message": "Не удалось перенести {failed} из {total} записей" },
+    "popup_move_heading": { "message": "Переместить в папку" },
     "popup_folder_hint": {
         "message": "Имя папки; пусто — без папки"
     },

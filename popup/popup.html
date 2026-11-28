@@ -38,6 +38,19 @@
             data-i18n="popup_filter_pinned" data-i18n-aria-label="popup_filter_pinned">Pinned</button>
     </div>
 
+    <div class="rl-folder-toolbar">
+        <label for="folder-filter" data-i18n="popup_folders">Folders</label>
+        <select id="folder-filter" class="rl-folder-select">
+            <option value="__all__" data-i18n="archive_filter_folder_all">All folders</option>
+            <option value="__none__" data-i18n="archive_filter_folder_none">Without a folder</option>
+        </select>
+    </div>
+    <div class="rl-bulk-toolbar">
+        <label class="rl-select-all"><input id="select-all" type="checkbox"><span data-i18n="popup_select_visible">Select visible</span></label>
+        <span id="selection-count" role="status" aria-live="polite"></span>
+        <button id="bulk-folder" class="rl-button" type="button" disabled data-i18n="archive_bulk_folder">Move to folder</button>
+    </div>
+
     <div id="error" class="rl-error" role="alert" hidden>
         <p id="error-text" class="rl-error-text"></p>
         <p id="error-hint" class="rl-error-hint" hidden></p>
@@ -59,15 +72,6 @@
         <button id="load-more" class="rl-more" type="button" hidden data-i18n="common_more">More</button>
     </main>
 
-    <div id="folder-editor" class="rl-folder-editor" hidden>
-        <label class="rl-folder-label" for="folder-input" data-i18n="popup_folder">Folder</label>
-        <input id="folder-input" class="rl-folder-input" type="text" autocomplete="off" spellcheck="false"
-            list="folder-options"
-            data-i18n-placeholder="popup_folder_hint" placeholder="Folder name; leave empty for none">
-        <datalist id="folder-options"></datalist>
-        <button id="folder-save" class="rl-button" type="button" data-i18n="common_save">Save</button>
-    </div>
-
     <div id="toast-region" class="rl-toast-region"></div>
 
     <footer class="rl-footer">
@@ -83,6 +87,22 @@
         </span>
     </footer>
 </div>
+<dialog id="folder-editor" class="rl-folder-dialog" aria-labelledby="folder-heading">
+    <form id="folder-form">
+        <h2 id="folder-heading" data-i18n="popup_move_heading">Move to folder</h2>
+        <p id="folder-target" class="rl-folder-target"></p>
+        <label for="folder-destination" data-i18n="popup_folder">Folder</label>
+        <select id="folder-destination" class="rl-folder-select" required></select>
+        <div id="folder-new" hidden>
+            <label for="folder-input" data-i18n="popup_new_folder">New folder</label>
+            <input id="folder-input" class="rl-folder-input" type="text" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="rl-dialog-actions">
+            <button id="folder-cancel" class="rl-button" type="button" data-i18n="common_cancel">Cancel</button>
+            <button id="folder-save" class="rl-button rl-button--primary" type="submit" data-i18n="common_save">Save</button>
+        </div>
+    </form>
+</dialog>
 </body>
 
 </html>

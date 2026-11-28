@@ -228,7 +228,7 @@ try {
         document.querySelectorAll('#list .rl-row').length > 0, null, { timeout: 8000 })
 
     const version = await worker.evaluate(() => chrome.runtime.getManifest().version)
-    record('extension loads from dist/ (R01, A14)', version === '1.1.1', `manifest ${version}, id ${id}`)
+    record('extension loads from dist/ (R01, A14)', version === '1.1.2', `manifest ${version}, id ${id}`)
 
     const emptyState = await extensionPage.evaluate(() => ({
         title: document.querySelector('#empty-title')?.textContent ?? '',
@@ -314,10 +314,13 @@ try {
         toastText.trim() !== '' && restored.data.items.some(item => item.id === trashedId),
         `toast: ${toastText.trim().replace(/\s+/g, ' ').slice(0, 80)}`)
 
-    // Assign a folder through the popup field; a new name creates it.
+    // The visible row button acts on its own record, not the keyboard selection.
     const folderTarget = await selectedId(popup)
+    await popup.locator(`[data-id="${folderTarget}"] [data-action="folder"]`).click()
+    await popup.selectOption('#folder-destination', '__new__')
     await popup.fill('#folder-input', folderName)
     await popup.click('#folder-save')
+    await popup.waitForSelector('#folder-editor', { state: 'hidden' })
     await popup.waitForTimeout(500)
     const folderItems = await rpc(extensionPage, 'list:query', { folder: folderName, limit: 50 })
     const folderList = await rpc(extensionPage, 'folders:list', { section: 'inbox' })
@@ -325,6 +328,58 @@ try {
         folderItems.ok === true && folderItems.data.items.some(item => item.id === folderTarget) &&
         folderList.ok === true && folderList.data.folders.some(folder => folder.name === folderName),
         `target ${folderTarget.slice(0, 8)}, folders ${folderList.data?.folders?.map(folder => folder.name).join(', ')}`)
+
+    // Check the actual target, filter, bulk selection, and removal via mouse.
+    await popup.selectOption('#folder-filter', 'f:' + folderName)
+    await waitForRows(popup, 1)
+    record('popup folder filter shows exactly the assigned record',
+        await selectedId(popup) === folderTarget &&
+        await popup.locator('[data-action="folder"]').innerText() === folderName)
+    await popup.selectOption('#folder-filter', '__all__')
+    await waitForRows(popup, 4)
+    const otherIds = await popup.locator('#list .rl-row').evaluateAll((rows, target) =>
+        rows.map(row => row.dataset.id).filter(recordId => recordId !== target).slice(0, 2), folderTarget)
+    const pagesBeforeMove = context.pages().length
+    for (const other of otherIds) await popup.locator(`[data-id="${other}"] .rl-row-check`).check()
+    await popup.click('#bulk-folder')
+    await popup.selectOption('#folder-destination', 'f:' + folderName)
+    await popup.click('#folder-save')
+    await popup.waitForSelector('#folder-editor', { state: 'hidden' })
+    await popup.selectOption('#folder-filter', 'f:' + folderName)
+    await waitForRows(popup, 3)
+    const bulkMoved = await rpc(extensionPage, 'list:query', { folder: folderName, limit: 50 })
+    record('popup bulk move uses checked records, not hover, without opening tabs',
+        bulkMoved.data.items.length === 3 && otherIds.every(recordId => bulkMoved.data.items.some(item => item.id === recordId)) &&
+        context.pages().length === pagesBeforeMove)
+    // Select all visible and check the count; leave the original folder fixture.
+    await popup.check('#select-all')
+    record('popup select all visible and folder counts',
+        await popup.locator('.rl-row-check:checked').count() === 3 &&
+        (await popup.locator('#folder-filter option:checked').innerText()).includes('(3)'))
+    await popup.uncheck(`[data-id="${folderTarget}"] .rl-row-check`)
+    await popup.click('#bulk-folder')
+    await popup.selectOption('#folder-destination', '__none__')
+    await popup.click('#folder-save')
+    await popup.waitForSelector('#folder-editor', { state: 'hidden' })
+    await waitForRows(popup, 1)
+    record('popup removes folder from selected records only',
+        await selectedId(popup) === folderTarget &&
+        (await rpc(extensionPage, 'list:query', { folder: folderName, limit: 50 })).data.items.length === 1)
+    await popup.selectOption('#folder-filter', '__all__')
+    await waitForRows(popup, 4)
+    // The dialog is tied to the clicked row, not the active keyboard row.
+    const keyboardRow = await selectedId(popup)
+    const nonActive = await popup.locator('#list .rl-row:not(.is-selected)').first().getAttribute('data-id')
+    const nonActiveRow = popup.locator(`[data-id="${nonActive}"]`)
+    const expectedTitle = await nonActiveRow.locator('.rl-row-title').innerText()
+    await nonActiveRow.locator('[data-action="folder"]').click()
+    record('popup row folder action targets the clicked record and cancel is safe',
+        await popup.locator('#folder-target').innerText() === expectedTitle &&
+        await selectedId(popup) === keyboardRow &&
+        context.pages().length === pagesBeforeMove)
+    await popup.click('#folder-cancel')
+    await popup.waitForSelector('#folder-editor', { state: 'hidden' })
+    await popup.locator('#list').focus()
 
     // yy copies the URL.
     await popup.keyboard.press('y')

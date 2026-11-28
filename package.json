@@ -1,6 +1,6 @@
 {
     "name": "read-later",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "description": "Read Later — a temporary reading list for Chrome with reading and video progress, archive, trash and optional Chrome Sync.",
     "private": true,
     "type": "module",

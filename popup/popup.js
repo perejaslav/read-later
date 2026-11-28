@@ -52,9 +52,17 @@ const elements = {
     help: /** @type {HTMLButtonElement} */ (byId('open-help')),
     sync: byId('sync-status'),
     syncText: byId('sync-text'),
-    folderEditor: byId('folder-editor'),
+    folderEditor: /** @type {HTMLDialogElement} */ (byId('folder-editor')),
+    folderFilter: /** @type {HTMLSelectElement} */ (byId('folder-filter')),
+    folderDestination: /** @type {HTMLSelectElement} */ (byId('folder-destination')),
+    folderTarget: byId('folder-target'),
+    folderNew: byId('folder-new'),
+    folderForm: /** @type {HTMLFormElement} */ (byId('folder-form')),
+    folderCancel: /** @type {HTMLButtonElement} */ (byId('folder-cancel')),
+    selectAll: /** @type {HTMLInputElement} */ (byId('select-all')),
+    selectionCount: byId('selection-count'),
+    bulkFolder: /** @type {HTMLButtonElement} */ (byId('bulk-folder')),
     folderInput: /** @type {HTMLInputElement} */ (byId('folder-input')),
-    folderOptions: /** @type {HTMLDataListElement} */ (byId('folder-options')),
     folderSave: /** @type {HTMLButtonElement} */ (byId('folder-save')),
 }
 
@@ -64,6 +72,8 @@ let settings = null
 const state = {
     filter: 'all',
     query: '',
+    /** @type {string|null} */
+    folder: null,
     /** @type {Item[]} */
     items: [],
     total: 0,
@@ -72,6 +82,14 @@ const state = {
     /** @type {ReturnType<typeof renderToast>|null} */
     toast: null,
 }
+
+const checkedIds = new Set()
+/** @type {Array<{name:string,count:number}>} */
+let destinationFolders = []
+/** @type {Item[]} */
+let folderTargets = []
+let moving = false
+let folderRequest = 0
 
 let keyState = initialKeyState()
 let requestSeq = 0
@@ -171,7 +189,6 @@ function select (index, { scroll = true } = {}) {
     } else {
         elements.list.removeAttribute('aria-activedescendant')
     }
-    renderFolderEditor()
 }
 
 function renderEmpty () {
@@ -183,7 +200,7 @@ function renderEmpty () {
     }
 
     const hasQuery = state.query.trim() !== ''
-    const hasFilter = state.filter !== 'all'
+    const hasFilter = state.filter !== 'all' || state.folder !== null
     const queueEmpty = state.counts.inbox === 0 && !hasQuery
 
     if (hasQuery) {
@@ -208,6 +225,12 @@ function renderList () {
     for (const item of state.items) {
         fragmentNode.appendChild(renderRow(item, {
             now,
+            checked: checkedIds.has(item.id),
+            onCheck: (target, checked) => {
+                if (checked) checkedIds.add(target.id)
+                else checkedIds.delete(target.id)
+                renderSelection()
+            },
             onAction: (action, target) => {
                 runRowAction(action, target)
             },
@@ -221,7 +244,7 @@ function renderList () {
     elements.more.hidden = state.items.length >= state.total
     renderEmpty()
     select(state.selected, { scroll: false })
-    renderFolderEditor()
+    renderSelection()
 }
 
 /**
@@ -241,6 +264,7 @@ async function refresh ({ append = false } = {}) {
         section: 'inbox',
         filter: state.filter,
         query: state.query,
+        ...(state.folder === null ? {} : { folder: state.folder }),
         sort: 'createdAt',
         dir: 'desc',
         locale: currentLang(),
@@ -261,6 +285,10 @@ async function refresh ({ append = false } = {}) {
     state.counts = data.counts ?? state.counts
     state.total = Number.isInteger(data.total) ? data.total : state.items.length
     state.items = append ? state.items.concat(data.items ?? []) : (data.items ?? [])
+    const visibleIds = new Set(state.items.map(item => item.id))
+    for (const id of checkedIds) {
+        if (!visibleIds.has(id)) checkedIds.delete(id)
+    }
 
     if (!append) {
         const found = previous ? state.items.findIndex(item => item.id === previous.id) : -1
@@ -273,6 +301,7 @@ async function refresh ({ append = false } = {}) {
 }
 
 function refreshSoon () {
+    if (moving) return
     if (refreshTimer !== null) clearTimeout(refreshTimer)
     refreshTimer = setTimeout(() => {
         refreshTimer = null
@@ -366,61 +395,126 @@ async function togglePin (item) {
     await refresh()
 }
 
-/**
- * The folder field belongs to the selected row. It is hidden while there is no
- * record and follows the selection otherwise. An empty value removes the
- * folder; a new name creates one by being written to the record.
- */
-function renderFolderEditor () {
-    const item = currentItem()
-    elements.folderEditor.hidden = !item
-    if (!item) return
-    if (document.activeElement !== elements.folderInput) {
-        elements.folderInput.value = itemFolder(item)
-    }
+/** @param {string|null} folder */
+function folderValue (folder) {
+    return folder === null ? '__all__' : folder === '' ? '__none__' : 'f:' + folder
 }
 
-/**
- * Fill the suggestions with the folders of the inbox. The list is derived from
- * records, so a folder disappears when its last record leaves it.
- * @param {Array<{name: string, count: number}>} folders
- */
-function renderFolderOptions (folders) {
-    elements.folderOptions.textContent = ''
-    for (const folder of folders) {
-        const option = document.createElement('option')
-        option.value = folder.name
-        option.label = t('archive_folder_count', { count: folder.count })
-        elements.folderOptions.appendChild(option)
+/** @param {string} value */
+function folderFromValue (value) {
+    return value === '__all__' ? null : value === '__none__' ? '' : value.slice(2)
+}
+
+/** @param {string} label @param {string} value */
+function makeOption (label, value) {
+    const option = document.createElement('option')
+    option.textContent = label
+    option.value = value
+    return option
+}
+
+function renderSelection () {
+    const count = checkedIds.size
+    elements.selectionCount.textContent = t('popup_selected_count', { n: count })
+    elements.selectAll.checked = count > 0 && count === state.items.length
+    elements.selectAll.indeterminate = count > 0 && count < state.items.length
+    elements.selectAll.disabled = state.items.length === 0
+    elements.bulkFolder.disabled = count === 0
+    for (const row of elements.list.querySelectorAll('.rl-row')) {
+        const id = /** @type {HTMLElement} */ (row).dataset.id
+        const checked = checkedIds.has(id)
+        row.classList.toggle('is-checked', checked)
+        const box = /** @type {HTMLInputElement} */ (row.querySelector('.rl-row-check'))
+        box.checked = checked
     }
 }
 
 async function refreshFolders () {
-    const reply = await send('folders:list', { section: 'inbox', locale: currentLang() })
-    if (!reply.ok) return
-    const folders = Array.isArray(reply.data?.folders) ? reply.data.folders : []
-    renderFolderOptions(folders)
+    const sequence = ++folderRequest
+    const [inbox, all] = await Promise.all([
+        send('folders:list', { section: 'inbox', locale: currentLang() }),
+        send('folders:list', { section: 'all', locale: currentLang() }),
+    ])
+    if (sequence !== folderRequest) return
+    if (all.ok) destinationFolders = all.data?.folders ?? []
+    if (!inbox.ok) return
+    const folders = inbox.data?.folders ?? []
+    const options = [
+        makeOption(t('archive_filter_folder_all'), '__all__'),
+        makeOption(t('archive_filter_folder_none'), '__none__'),
+    ]
+    for (const folder of folders) {
+        options.push(makeOption(t('archive_folder_option', { name: folder.name, count: folder.count }), folderValue(folder.name)))
+    }
+    // Keep a selected folder visible if its last page has just moved away.
+    if (state.folder && !folders.some(folder => folder.name === state.folder)) {
+        options.push(makeOption(t('archive_folder_option', { name: state.folder, count: 0 }), folderValue(state.folder)))
+    }
+    elements.folderFilter.replaceChildren(...options)
+    elements.folderFilter.value = folderValue(state.folder)
+}
+
+function updateDestination () {
+    const isNew = elements.folderDestination.value === '__new__'
+    elements.folderNew.hidden = !isNew
+    elements.folderInput.required = isNew
+    elements.folderInput.setCustomValidity('')
+    if (isNew) elements.folderInput.focus()
+}
+
+/** @param {Item[]} items */
+function openFolder (items) {
+    if (!items.length || moving || elements.folderEditor.open) return
+    folderTargets = [...items]
+    elements.folderTarget.textContent = items.length === 1 ? items[0].title : t('popup_selected_count', { n: items.length })
+    const first = itemFolder(items[0])
+    const common = items.every(item => itemFolder(item) === first)
+    const options = [makeOption(t('archive_filter_folder_none'), '__none__')]
+    for (const folder of destinationFolders) options.push(makeOption(folder.name, folderValue(folder.name)))
+    if (common && first && !destinationFolders.some(folder => folder.name === first)) options.push(makeOption(first, folderValue(first)))
+    options.push(makeOption(t('popup_new_folder'), '__new__'))
+    if (!common) options.unshift(makeOption(t('popup_choose_folder'), ''))
+    elements.folderDestination.replaceChildren(...options)
+    elements.folderDestination.value = common ? folderValue(first) : ''
+    elements.folderInput.value = ''
+    elements.folderEditor.showModal()
+    updateDestination()
+    elements.folderDestination.focus()
 }
 
 async function saveFolder () {
-    const item = currentItem()
-    if (!item) return
-
-    if (folderNameTooLong(elements.folderInput.value)) {
-        elements.folderInput.setCustomValidity(t('folder_name_too_long'))
+    if (moving || !folderTargets.length || !elements.folderDestination.value) return
+    const isNew = elements.folderDestination.value === '__new__'
+    const folder = isNew ? normalizeFolder(elements.folderInput.value) : folderFromValue(elements.folderDestination.value)
+    if (folder === null) return
+    if (isNew && (folder === '' || folderNameTooLong(elements.folderInput.value))) {
+        elements.folderInput.setCustomValidity(t(folder === '' ? 'popup_folder_required' : 'folder_name_too_long'))
         elements.folderInput.reportValidity()
         return
     }
-    elements.folderInput.setCustomValidity('')
-    const folder = normalizeFolder(elements.folderInput.value)
-    const reply = await send('item:update', { id: item.id, patch: { folder } })
-    if (!reply.ok) {
-        showError(reply.message)
-        return
+    moving = true
+    if (refreshTimer !== null) { clearTimeout(refreshTimer); refreshTimer = null }
+    elements.folderSave.disabled = elements.folderCancel.disabled = elements.folderDestination.disabled = elements.folderInput.disabled = true
+    const targets = [...folderTargets]
+    const failed = []
+    for (const item of targets) {
+        const reply = await send('item:update', { id: item.id, patch: { folder } })
+        if (reply.ok) checkedIds.delete(item.id)
+        else failed.push(item.id)
     }
-    showToast({ message: t('popup_folder_saved'), tone: 'success', durationMs: 3000 })
+    moving = false
+    elements.folderSave.disabled = elements.folderCancel.disabled = elements.folderDestination.disabled = elements.folderInput.disabled = false
+    elements.folderEditor.close()
+    folderTargets = []
     await refreshFolders()
     await refresh()
+    showToast({
+        message: failed.length
+            ? t('popup_move_partial', { failed: failed.length, total: targets.length })
+            : t('popup_move_success', { n: targets.length }),
+        tone: failed.length ? 'error' : 'success',
+        durationMs: 5000,
+    })
 }
 
 /** @param {Item} item */
@@ -464,7 +558,7 @@ async function undoLast () {
 }
 
 /**
- * @param {'archive'|'trash'|'copy'|'pin'} action
+ * @param {'archive'|'trash'|'copy'|'pin'|'folder'} action
  * @param {Item} item
  */
 function runRowAction (action, item) {
@@ -472,6 +566,7 @@ function runRowAction (action, item) {
     else if (action === 'trash') changeStatus(item, 'trashed')
     else if (action === 'copy') copyUrl(item)
     else if (action === 'pin') togglePin(item)
+    else if (action === 'folder') openFolder([item])
 }
 
 /** @param {string} path */
@@ -512,6 +607,7 @@ async function saveCurrent () {
 function setFilter (filter) {
     if (!FILTERS.includes(filter)) return
     state.filter = filter
+    checkedIds.clear()
     state.selected = 0
     updateFilterButtons()
     persistView()
@@ -529,6 +625,7 @@ async function restoreView () {
         const stored = await chrome.storage.session.get(VIEW_KEY)
         const view = stored?.[VIEW_KEY]
         if (view && FILTERS.includes(view.filter)) state.filter = view.filter
+        if (typeof view?.folder === 'string') state.folder = view.folder
     } catch {
         // Session storage is optional; a missing filter is not an error.
     }
@@ -536,7 +633,7 @@ async function restoreView () {
 
 function persistView () {
     try {
-        chrome.storage.session.set({ [VIEW_KEY]: { filter: state.filter } })
+        chrome.storage.session.set({ [VIEW_KEY]: { filter: state.filter, folder: state.folder } })
     } catch {
         // Same as above.
     }
@@ -545,6 +642,9 @@ function persistView () {
 function resetFilters () {
     state.query = ''
     state.filter = 'all'
+    state.folder = null
+    checkedIds.clear()
+    elements.folderFilter.value = '__all__'
     state.selected = 0
     elements.search.value = ''
     updateFilterButtons()
@@ -637,7 +737,7 @@ function perform (action) {
 
 /** @param {KeyboardEvent} event */
 function onKeydown (event) {
-    if (event.defaultPrevented) return
+    if (event.defaultPrevented || elements.folderEditor.open) return
 
     // Buttons and links handle Enter and Space themselves.
     const target = event.target instanceof Element ? event.target : null
@@ -663,13 +763,27 @@ function bindEvents () {
     elements.archive.addEventListener('click', () => openExtensionPage('archive/archive.html'))
     elements.options.addEventListener('click', () => openExtensionPage('options/options.html'))
     elements.help.addEventListener('click', () => openExtensionPage('options/options.html#help'))
-    elements.folderSave.addEventListener('click', () => void saveFolder())
-    elements.folderInput.addEventListener('input', () => elements.folderInput.setCustomValidity(''))
-    elements.folderInput.addEventListener('keydown', event => {
-        if (event.key !== 'Enter') return
+    elements.folderForm.addEventListener('submit', event => {
         event.preventDefault()
         void saveFolder()
     })
+    elements.folderCancel.addEventListener('click', () => elements.folderEditor.close())
+    elements.folderEditor.addEventListener('cancel', event => { if (moving) event.preventDefault() })
+    elements.folderDestination.addEventListener('change', updateDestination)
+    elements.folderInput.addEventListener('input', () => elements.folderInput.setCustomValidity(''))
+    elements.folderFilter.addEventListener('change', () => {
+        state.folder = folderFromValue(elements.folderFilter.value)
+        state.selected = 0
+        checkedIds.clear()
+        persistView()
+        void refresh()
+    })
+    elements.selectAll.addEventListener('change', () => {
+        checkedIds.clear()
+        if (elements.selectAll.checked) for (const item of state.items) checkedIds.add(item.id)
+        renderSelection()
+    })
+    elements.bulkFolder.addEventListener('click', () => openFolder(state.items.filter(item => checkedIds.has(item.id))))
 
     for (const button of elements.filters.querySelectorAll('[data-filter]')) {
         button.addEventListener('click', () => setFilter(String(button.getAttribute('data-filter'))))
@@ -677,7 +791,7 @@ function bindEvents () {
 
     elements.list.addEventListener('click', event => {
         const target = /** @type {HTMLElement} */ (event.target)
-        if (target.closest('.rl-row-action')) return
+        if (target.closest('.rl-row-action, .rl-row-check, .rl-row-controls')) return
         const row = target.closest('.rl-row')
         if (!row) return
         const rows = Array.from(elements.list.querySelectorAll('.rl-row'))
@@ -693,6 +807,7 @@ function bindEvents () {
         searchTimer = setTimeout(() => {
             searchTimer = null
             state.query = elements.search.value
+            checkedIds.clear()
             state.selected = 0
             refresh()
         }, SEARCH_DELAY_MS)
@@ -716,6 +831,7 @@ function bindEvents () {
     try {
         chrome.runtime.onMessage.addListener(message => {
             if (!message || message.type !== 'items:changed') return
+            if (moving) return
             void refreshFolders()
             refreshSoon()
         })

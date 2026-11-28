@@ -14,7 +14,7 @@ import { t } from './i18n.js'
  *
  * @typedef {import('../domain/item.js').Item} Item
  * @typedef {(key: string, params?: Record<string, unknown>) => string} Translate
- * @typedef {'archive'|'trash'|'copy'|'pin'} RowAction
+ * @typedef {'archive'|'trash'|'copy'|'pin'|'folder'} RowAction
  * @typedef {Object} RowModel
  * @property {string} id
  * @property {string} url
@@ -142,6 +142,7 @@ export function rowModel (item, { now = Date.now(), translate = t } = {}) {
  * @type {Record<string, string[]>}
  */
 const ICONS = {
+    folder: ['M2 4h5l1.5 2H14v7H2z', 'M2 6h6.5'],
     archive: [
         'M2.5 3.5h11v2.5h-11z',
         'M3.5 6v6.5h9V6',
@@ -217,10 +218,10 @@ function actionButton (name, label, onAction) {
  * Build one row. The action slot is always in the layout, so revealing the
  * buttons on hover or focus moves nothing.
  * @param {Item} item
- * @param {{now?: number, translate?: Translate, onAction?: (action: RowAction, item: Item) => void}} [options]
+ * @param {{now?: number, translate?: Translate, onAction?: (action: RowAction, item: Item) => void, checked?: boolean, onCheck?: (item: Item, checked: boolean) => void}} [options]
  * @returns {HTMLElement}
  */
-export function renderRow (item, { now = Date.now(), translate = t, onAction } = {}) {
+export function renderRow (item, { now = Date.now(), translate = t, onAction, checked = false, onCheck } = {}) {
     const model = rowModel(item, { now, translate })
 
     const favicon = /** @type {HTMLImageElement} */ (el('img', {
@@ -247,9 +248,6 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction } =
 
     const meta = el('div', { class: 'rl-row-meta' }, [
         el('span', { class: 'rl-row-domain', text: model.domain, title: model.domain }, []),
-        ...(model.folder === '' ? [] : [
-            el('span', { class: 'rl-row-folder', text: model.folder, title: model.folder }, []),
-        ]),
         el('time', {
             class: 'rl-row-date',
             text: model.savedText,
@@ -262,7 +260,16 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction } =
         }, []),
     ])
 
+    const checkbox = /** @type {HTMLInputElement} */ (el('input', {
+        class: 'rl-row-check', type: 'checkbox',
+        attrs: { 'aria-label': translate('popup_select_item', { title: model.title }), tabindex: '-1' },
+    }, []))
+    checkbox.checked = checked
+    checkbox.addEventListener('click', event => event.stopPropagation())
+    checkbox.addEventListener('change', () => onCheck?.(item, checkbox.checked))
+
     const body = el('div', { class: 'rl-row-body' }, [
+        checkbox,
         favicon,
         el('div', { class: 'rl-row-text' }, [title, meta]),
         el('span', {
@@ -296,6 +303,12 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction } =
         actionButton('trash', labels.trash, handleAction),
     ])
 
+    const folder = actionButton('folder', translate('popup_move_heading'), handleAction)
+    folder.classList.add('rl-row-folder-button')
+    folder.appendChild(el('span', { class: 'rl-row-folder', text: model.folder || translate('popup_move_to_folder') }, []))
+    folder.title = model.folder ? `${translate('popup_move_heading')}: ${model.folder}` : translate('popup_move_heading')
+    folder.setAttribute('aria-label', folder.title)
+
     return el('li', {
         class: 'rl-row',
         id: `rl-row-${model.id}`,
@@ -303,7 +316,7 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction } =
         title: model.title,
         dataset: { id: model.id, pinned: model.pinned ? 'true' : 'false' },
         attrs: { 'aria-selected': 'false', 'aria-label': `${model.title}. ${model.domain}. ${model.savedText}` },
-    }, [body, actions])
+    }, [body, el('div', { class: 'rl-row-controls' }, [folder, actions])])
 }
 
 /**
@@ -315,7 +328,7 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction } =
 export function setRowSelected (row, selected) {
     row.setAttribute('aria-selected', selected ? 'true' : 'false')
     row.classList.toggle('is-selected', selected)
-    for (const button of row.querySelectorAll('.rl-row-action')) {
+    for (const button of row.querySelectorAll('.rl-row-action, .rl-row-check')) {
         button.setAttribute('tabindex', selected ? '0' : '-1')
     }
 }
