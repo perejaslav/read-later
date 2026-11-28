@@ -228,7 +228,7 @@ try {
         document.querySelectorAll('#list .rl-row').length > 0, null, { timeout: 8000 })
 
     const version = await worker.evaluate(() => chrome.runtime.getManifest().version)
-    record('extension loads from dist/ (R01, A14)', version === '1.1.0', `manifest ${version}, id ${id}`)
+    record('extension loads from dist/ (R01, A14)', version === '1.1.1', `manifest ${version}, id ${id}`)
 
     const emptyState = await extensionPage.evaluate(() => ({
         title: document.querySelector('#empty-title')?.textContent ?? '',
@@ -399,6 +399,42 @@ try {
         restoredFolder === `f:${folderName}`, `restored ${restoredFolder}`)
     await archive.selectOption('#filterFolder', '__all__')
     await archive.waitForTimeout(300)
+
+    // Reject long names before writing anything, including pasted Unicode.
+    const bulkChecks = archive.locator('#listRows input[data-select]')
+    const bulkIds = await bulkChecks.evaluateAll(nodes => nodes.slice(0, 2).map(node => node.dataset.select))
+    await bulkChecks.nth(0).check()
+    await bulkChecks.nth(1).check()
+    await archive.click('[data-bulk="folder"]')
+    await archive.fill('#folderInput', '😀'.repeat(65))
+    await archive.click('#folderDialog button[value="save"]')
+    record('overlong Unicode folder is rejected before saving',
+        await archive.locator('#folderDialog').evaluate(node => node.open) &&
+        await archive.locator('#folderInput').evaluate(node => !node.validity.valid))
+
+    // Fault injection is scoped to this page and exactly one target. All other
+    // RPCs and the successful write still use the real worker and IndexedDB.
+    await archive.evaluate(failedId => {
+        const send = chrome.runtime.sendMessage.bind(chrome.runtime)
+        chrome.runtime.sendMessage = (...args) => {
+            const message = args[0]
+            if (message?.type === 'item:update' && message.payload?.id === failedId) {
+                return Promise.resolve({ ok: false, code: 'storage', message: 'Injected partial failure' })
+            }
+            return send(...args)
+        }
+    }, bulkIds[1])
+    await archive.fill('#folderInput', 'Partial move test')
+    await archive.click('#folderDialog button[value="save"]')
+    await archive.waitForSelector('#errorBanner[data-kind="notice"]:not([hidden])')
+    const moved = await rpc(extensionPage, 'list:query', { folder: 'Partial move test', limit: 50 })
+    const notice = await archive.textContent('#errorText')
+    record('partial bulk move preserves success and shows a non-blocking notice',
+        moved.ok && moved.data.items.length === 1 && moved.data.items[0].id === bulkIds[0] &&
+        notice?.includes('1') && notice?.includes('2') && await archive.locator('#listRows .rl-archive-row').count() > 0,
+        notice ?? '')
+    await archive.reload()
+    await archive.waitForSelector('#listRows .rl-archive-row')
 
     await archive.fill('#search', 'no-such-record-zzz')
     await archive.waitForTimeout(500)

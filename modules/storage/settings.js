@@ -140,6 +140,34 @@ function localArea () {
     return area
 }
 
+/** A random profile-local tie-breaker; never used for analytics or network requests. */
+export const DEVICE_KEY = 'rl:device'
+/** @type {WeakMap<chrome.storage.StorageArea, Promise<string>>} */
+const deviceIds = new WeakMap()
+const fallbackDeviceId = crypto.randomUUID()
+
+/** @returns {Promise<string>} */
+export async function getDeviceId () {
+    let area
+    try { area = localArea() } catch { return fallbackDeviceId }
+    const cached = deviceIds.get(area)
+    if (cached) return cached
+    const loading = (async () => {
+        try {
+            const saved = (await area.get(DEVICE_KEY))[DEVICE_KEY]
+            if (typeof saved === 'string' && saved.length > 0) return saved
+            const id = crypto.randomUUID()
+            await area.set({ [DEVICE_KEY]: id })
+            return id
+        } catch {
+            // Storage failure must not block local reading-list writes.
+            return fallbackDeviceId
+        }
+    })()
+    deviceIds.set(area, loading)
+    return loading
+}
+
 /**
  * @param {unknown} error
  * @returns {{ok: false, code: 'storage', message: string}}

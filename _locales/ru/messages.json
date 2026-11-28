@@ -796,6 +796,9 @@
     "popup_folder_saved": {
         "message": "Папка сохранена"
     },
+    "folder_name_too_long": {
+        "message": "Имя папки должно содержать не более 64 символов."
+    },
     "archive_folder": {
         "message": "Папка"
     },

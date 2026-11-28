@@ -1,7 +1,7 @@
 // @ts-check
 
 import * as repository from '../modules/storage/repository.js'
-import { getSettings, setSettings } from '../modules/storage/settings.js'
+import { getDeviceId, getSettings, setSettings } from '../modules/storage/settings.js'
 import { syncNow, syncStatus } from '../modules/storage/sync.js'
 import { STORE, withTx } from '../modules/storage/db.js'
 import { GROUPS, bumpGroup, newItem, normalizeFolder } from '../modules/domain/item.js'
@@ -110,6 +110,7 @@ export async function savePageFromTab ({ tabId } = {}) {
         url: captured.info.url,
         title: captured.info.title,
         progress,
+        deviceId: await getDeviceId(),
     })
     if (!result.ok) return fromFailure(result)
 
@@ -143,6 +144,7 @@ export async function saveUrl ({ url, title } = {}) {
     const result = await repository.saveLink({
         url,
         title: typeof title === 'string' ? title : '',
+        deviceId: await getDeviceId(),
     })
     if (!result.ok) return fromFailure(result)
 
@@ -167,7 +169,7 @@ async function setStatus (payload) {
         return failure('invalid', await describeFailure('invalid'))
     }
 
-    const result = await repository.setStatus(payload.id, payload.status)
+    const result = await repository.setStatus(payload.id, payload.status, { deviceId: await getDeviceId() })
     if (!result.ok) return fromFailure(result)
 
     await afterWrite(payload.status)
@@ -183,7 +185,7 @@ async function updateItem (payload) {
         return failure('invalid', await describeFailure('invalid'))
     }
 
-    const result = await repository.updateItem(payload.id, payload.patch)
+    const result = await repository.updateItem(payload.id, payload.patch, { deviceId: await getDeviceId() })
     if (!result.ok) return fromFailure(result)
 
     await afterWrite('metadata')
@@ -213,7 +215,7 @@ async function deleteForever (payload) {
  * @returns {Promise<any>}
  */
 async function undoLast () {
-    const result = await repository.undoLast()
+    const result = await repository.undoLast({ deviceId: await getDeviceId() })
     if (!result.ok) return fromFailure(result)
 
     if (result.undone) await afterWrite('all')
@@ -232,12 +234,13 @@ async function undoLast () {
  * @returns {Promise<void>}
  */
 async function markOpened (id, now) {
+    const deviceId = await getDeviceId()
     await withTx([STORE.ITEMS, STORE.OUTBOX], 'readwrite', async ctx => {
         const items = ctx.store(STORE.ITEMS)
         const item = await items.get(id)
         if (!item) return
 
-        await items.put(bumpGroup({ ...item, lastOpenedAt: now }, GROUPS.METADATA, { now }))
+        await items.put(bumpGroup({ ...item, lastOpenedAt: now }, GROUPS.METADATA, { now, deviceId }))
 
         const outbox = ctx.store(STORE.OUTBOX)
         const jobs = await outbox.getAll()
@@ -742,7 +745,7 @@ async function importBookmarks (payload) {
     let errors = 0
     for (const link of parsed.links) {
         try {
-            const item = await newItem({ url: link.url, title: link.title, now })
+            const item = await newItem({ url: link.url, title: link.title, now, deviceId: await getDeviceId() })
             item.folder = normalizeFolder(link.folder)
             incoming.push(item)
         } catch {

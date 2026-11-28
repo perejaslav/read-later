@@ -1,4 +1,4 @@
-# Архитектура Read Later 1.1.0
+# Архитектура Read Later 1.1.1
 
 Документ описывает то, что реально лежит в коде: схему базы, формат записи, протокол
 Chrome Sync, миграции и путь прогресса чтения. Имена модулей и функций совпадают с
@@ -43,6 +43,7 @@ IndexedDB `read-later`             chrome.storage.local (`rl:*`)
 | `statusChangedAt` | number | когда статус сменился |
 | `pinned` | boolean | закрепление |
 | `folder` | string (optional) | одна плоская папка; `''` — без папки, отсутствие поля — старая запись 1.0.0 |
+| `folderVersion` | `{c, d}` (optional) | независимая версия папки; для 1.1.0 используется версия metadata |
 | `progress.scroll` | object \| null | `scrollTop`, `scrollHeight`, `viewportHeight`, `ratio`, `anchor`, `capturedAt` |
 | `progress.video` | object \| null | `currentTime`, `duration`, `playbackRate`, `mediaKey`, `at` |
 | `versions` | `{status, metadata, progress}` | у каждой группы `{c: number, d: string}` — счётчик и id устройства |
@@ -106,7 +107,7 @@ IndexedDB `read-later`             chrome.storage.local (`rl:*`)
 - повторы — `chrome.alarms` с экспоненциальным backoff 1 мин → 1 час и дрожанием
   ±20 %, а не вечно живой worker.
 
-Слияние — по группам `status`, `metadata`, `progress`. Внутри группы действует LWW
+Слияние — по группам `status`, `metadata`, `progress` и отдельно по `folderVersion`. Поля Sync: `fd` — папка, `fv` — её версия. Отсутствие `fd` не равно пустой папке. При расхождении с облаком ставится одна долговечная задача повторной отправки. Внутри группы действует LWW
 по `(c, d)`: больше счётчик, при равенстве — лексикографически больше id устройства.
 Входящая версия поднимает локальный счётчик до `max`. Прогресс не переписывает
 статус и метаданные, кроме включённого автоархива: тогда запись из очереди

@@ -12,7 +12,22 @@ beforeEach(() => {
     globalThis.chrome = fake.chrome
 })
 
-const { DEFAULTS, getSettings, onSettingsChanged, setSettings } = await import('../../modules/storage/settings.js')
+const { DEFAULTS, DEVICE_KEY, getDeviceId, getSettings, onSettingsChanged, setSettings } = await import('../../modules/storage/settings.js')
+
+test('profile-local clock id is stable even for concurrent requests and differs between profiles', async () => {
+    const [first, second] = await Promise.all([getDeviceId(), getDeviceId()])
+    expect(first).toBe(second)
+    expect(fake.dump('local')[DEVICE_KEY]).toBe(first)
+    const another = createChromeStorage()
+    // @ts-expect-error test stand-in
+    globalThis.chrome = another.chrome
+    expect(await getDeviceId()).not.toBe(first)
+    const restarted = createChromeStorage()
+    await restarted.chrome.storage.local.set({ [DEVICE_KEY]: first })
+    // @ts-expect-error test stand-in
+    globalThis.chrome = restarted.chrome
+    expect(await getDeviceId()).toBe(first)
+})
 
 describe('DEFAULTS', () => {
     test('match the settings contract and have no separate compact switch', () => {

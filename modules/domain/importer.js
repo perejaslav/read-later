@@ -1,6 +1,6 @@
 // @ts-check
 
-import { STATUS, compareVersion, normalizeFolder } from './item.js'
+import { STATUS, compareFolder, compareVersion, mergedFolder, normalizeFolder } from './item.js'
 import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
 
 /**
@@ -156,6 +156,7 @@ export function exportableItem (item) {
         // Omitted when the source has no folder at all: an old v1 file must not
         // turn "unknown" into "no folder" during a merge.
         ...(typeof item.folder === 'string' ? { folder: normalizeFolder(item.folder) } : {}),
+        ...(typeof item.folder === 'string' && item.folderVersion ? { folderVersion: version(item.folderVersion, version(versions.metadata, { c: 1, d: '' })) } : {}),
         progress: progress(item.progress),
         versions: {
             status: version(versions.status, { c: 1, d: '' }),
@@ -407,10 +408,7 @@ export function mergeRecords (local, incoming) {
         },
         generation: Math.max(local.generation, incoming.generation),
     }
-    // A v1 export has no folder field. Its newer metadata may win the title and
-    // pin, but it must not erase a folder the local record already has.
-    if (metadataNewer && typeof incoming.folder === 'string') merged.folder = incoming.folder
-    return merged
+    return { ...merged, ...mergedFolder(local, incoming) }
 }
 
 /**
@@ -482,7 +480,8 @@ export function mergeImport (existing, incoming, { tombstones = [], errors = [] 
         const local = merged[position]
         const newer = compareVersion(item.versions.status, local.versions.status) > 0 ||
             compareVersion(item.versions.metadata, local.versions.metadata) > 0 ||
-            compareVersion(item.versions.progress, local.versions.progress) > 0
+            compareVersion(item.versions.progress, local.versions.progress) > 0 ||
+            compareFolder(item, local) > 0
 
         if (!newer) {
             duplicates += 1

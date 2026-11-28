@@ -14,7 +14,7 @@
  * marker, `d:<id>` is "this record is local only from now on".
  */
 
-import { compareVersion, itemFolder } from '../domain/item.js'
+import { compareFolder, compareVersion, folderVersion, normalizeFolder } from '../domain/item.js'
 import { STORE, withTx } from './db.js'
 import { applyTombstone, mergeItem, recordVersion } from './merge.js'
 import { getSettings } from './settings.js'
@@ -175,10 +175,8 @@ export function packItem (item) {
         st: item.status,
         sc: item.statusChangedAt,
         p: item.pinned ? 1 : 0,
-        // Always written, including the empty string. A missing `fd` means the
-        // entry came from 1.0.0 and says nothing about the folder; `''` means
-        // "no folder" on purpose. `mergeItem` keeps the difference.
-        fd: itemFolder(item),
+        // Unknown legacy folder is omitted; explicit empty is a real value.
+        ...(typeof item.folder === 'string' ? { fd: item.folder, fv: packVersion(folderVersion(item)) } : {}),
         pr: packProgress(item),
         vs: {
             st: packVersion(item.versions.status),
@@ -227,10 +225,10 @@ export function unpackItem (key, value) {
     const versions = raw.vs ?? {}
     const scroll = raw.pr?.s
     const video = raw.pr?.v
-    const folder = typeof raw.fd === 'string' ? raw.fd : undefined
+    const folder = typeof raw.fd === 'string' ? normalizeFolder(raw.fd) : undefined
 
     return {
-        ...(folder === undefined ? {} : { folder }),
+        ...(folder === undefined ? {} : { folder, folderVersion: unpackVersion(raw.fv, unpackVersion(versions.md, none)) }),
         id: raw.id,
         url: raw.u,
         canonicalKey: raw.k,
@@ -577,7 +575,7 @@ async function finishUpsert (job, pushed, now) {
             return
         }
 
-        if (!current.localOnly && sameVersions(current.versions, pushed.versions)) {
+        if (!current.localOnly && current.generation === pushed.generation && sameVersions(current.versions, pushed.versions) && compareFolder(current, pushed) === 0) {
             await items.put({ ...current, syncState: 'synced', syncReason: null })
             await outbox.delete(job.seq)
             return
@@ -903,7 +901,18 @@ export async function handleRemoteChanges (changes) {
                 }
 
                 const merged = mergeItem(local, remote)
-                const tookRemote = sameVersions(merged.versions, remote.versions)
+                const repair = merged.generation === remote.generation && (compareFolder(merged, remote) > 0 || !sameVersions(merged.versions, remote.versions))
+                const tookRemote = merged.generation === remote.generation && !repair
+                if (repair && !merged.localOnly) {
+                    // Preserve a single durable repair job; repeated legacy events do not reset backoff.
+                    const outbox = ctx.store(STORE.OUTBOX)
+                    const jobs = await outbox.getAll()
+                    if (!jobs.some(job => job.id === merged.id)) {
+                        await outbox.add({ kind: 'upsert', id: merged.id, attempts: 0, nextAt: 0 })
+                    }
+                    merged.syncState = 'pending'
+                    merged.syncReason = null
+                }
                 if (tookRemote) {
                     await dropJobsOf(ctx, remote.id)
                     merged.syncState = merged.localOnly ? 'local' : 'synced'

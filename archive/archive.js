@@ -24,7 +24,7 @@ import {
     selectAll as selectAllIn,
     toggleSelection,
 } from '../modules/ui/bulk.js'
-import { itemFolder, normalizeFolder, progressPercent } from '../modules/domain/item.js'
+import { folderNameTooLong, itemFolder, normalizeFolder, progressPercent } from '../modules/domain/item.js'
 import {
     PAGE_SIZE,
     archiveRoute,
@@ -290,6 +290,14 @@ function bindEvents () {
         void runBulk(/** @type {HTMLElement} */ (button).dataset.bulk ?? '')
     })
 
+    nodes.folderInput.addEventListener('input', () => nodes.folderInput.setCustomValidity(''))
+    nodes.folderDialog.addEventListener('submit', event => {
+        if (/** @type {HTMLButtonElement|null} */ (event.submitter)?.value !== 'save') return
+        if (!folderNameTooLong(nodes.folderInput.value)) return
+        event.preventDefault()
+        nodes.folderInput.setCustomValidity(t('folder_name_too_long'))
+        nodes.folderInput.reportValidity()
+    })
     nodes.folderDialog.addEventListener('close', () => {
         if (nodes.folderDialog.returnValue !== 'save' || folderTargets.length === 0) return
         const folder = normalizeFolder(nodes.folderInput.value)
@@ -971,6 +979,7 @@ function openFolder (ids) {
 
     nodes.folderHint.textContent = t('archive_folder_hint')
     nodes.folderInput.value = common
+    nodes.folderInput.setCustomValidity('')
     nodes.folderDialog.returnValue = ''
     nodes.folderDialog.showModal()
     nodes.folderInput.focus()

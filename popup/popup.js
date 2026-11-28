@@ -1,6 +1,6 @@
 // @ts-check
 
-import { itemFolder, normalizeFolder } from '../modules/domain/item.js'
+import { folderNameTooLong, itemFolder, normalizeFolder } from '../modules/domain/item.js'
 import { applyI18n, currentLang, initI18n, t } from '../modules/ui/i18n.js'
 import { initialKeyState, reduceKeys } from '../modules/ui/keys.js'
 import { relativeTime, renderRow, setRowSelected } from '../modules/ui/row.js'
@@ -406,6 +406,12 @@ async function saveFolder () {
     const item = currentItem()
     if (!item) return
 
+    if (folderNameTooLong(elements.folderInput.value)) {
+        elements.folderInput.setCustomValidity(t('folder_name_too_long'))
+        elements.folderInput.reportValidity()
+        return
+    }
+    elements.folderInput.setCustomValidity('')
     const folder = normalizeFolder(elements.folderInput.value)
     const reply = await send('item:update', { id: item.id, patch: { folder } })
     if (!reply.ok) {
@@ -658,6 +664,7 @@ function bindEvents () {
     elements.options.addEventListener('click', () => openExtensionPage('options/options.html'))
     elements.help.addEventListener('click', () => openExtensionPage('options/options.html#help'))
     elements.folderSave.addEventListener('click', () => void saveFolder())
+    elements.folderInput.addEventListener('input', () => elements.folderInput.setCustomValidity(''))
     elements.folderInput.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return
         event.preventDefault()

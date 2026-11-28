@@ -1,6 +1,6 @@
 # NOTICE
 
-Read Later 1.1.0 is a fork of **chrome-read-later** by **Will B Chang**
+Read Later 1.1.1 is a fork of **chrome-read-later** by **Will B Chang**
 (`willbchang`).
 
 - Original project: <https://github.com/willbchang/chrome-read-later>
@@ -67,6 +67,6 @@ distributed under the same AGPL-3.0 license.
 
 - The upstream copy of Dexie (`modules/libraries/dexie.min.js`) was not used by
   the new storage layer and has been removed from the repository; it is not part
-  of the 1.1.0 package.
+  of the 1.1.1 package.
 - Development dependencies (TypeScript, ESLint, fake-indexeddb, Playwright) are
   not part of the shipped extension.

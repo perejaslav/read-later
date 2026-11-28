@@ -26,6 +26,7 @@ import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
  * @property {number} statusChangedAt
  * @property {boolean} pinned
  * @property {string} [folder]  // absent on legacy records; '' means no folder
+ * @property {Version} [folderVersion] // independent of title/pin; absent in 1.1.0
  * @property {Progress} progress
  * @property {{status: Version, metadata: Version, progress: Version}} versions
  * @property {'local'|'pending'|'synced'|'error'} syncState
@@ -66,12 +67,21 @@ export const FOLDER_MAX = 64
  * @returns {string}
  */
 export function normalizeFolder (value) {
+    return [...cleanFolderName(value)].slice(0, FOLDER_MAX).join('')
+}
+
+/** @param {unknown} value @returns {string} */
+function cleanFolderName (value) {
     if (typeof value !== 'string') return ''
-    const clean = value.normalize('NFC')
+    return value.normalize('NFC')
         .replace(/[\u0000-\u001F\u007F]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
-    return [...clean].slice(0, FOLDER_MAX).join('')
+}
+
+/** @param {unknown} value @returns {boolean} */
+export function folderNameTooLong (value) {
+    return [...cleanFolderName(value)].length > FOLDER_MAX
 }
 
 /**
@@ -204,6 +214,7 @@ export function applyStatus (item, status, { now = Date.now(), deviceId = '' } =
 export function bumpGroup (item, group, { now = Date.now(), deviceId = '' } = {}) {
     return {
         ...item,
+        ...(group === GROUPS.METADATA && typeof item.folder === 'string' ? { folderVersion: folderVersion(item) } : {}),
         updatedAt: now,
         versions: {
             ...item.versions,
@@ -246,6 +257,38 @@ export function compareVersion (a, b) {
     if (a.c !== b.c) return a.c - b.c
     if (a.d === b.d) return 0
     return a.d < b.d ? -1 : 1
+}
+
+/** @param {Item} item @returns {Version} */
+export function folderVersion (item) {
+    return typeof item.folder === 'string'
+        ? item.folderVersion ?? item.versions.metadata
+        : { c: 0, d: '' }
+}
+
+/** @param {Item} item @param {string} folder @param {ClockOptions} [options] @returns {Item} */
+export function changeFolder (item, folder, { now = Date.now(), deviceId = '' } = {}) {
+    return { ...item, folder: normalizeFolder(folder), updatedAt: now,
+        folderVersion: nextVersion(typeof item.folder === 'string' ? folderVersion(item) : item.versions.metadata, deviceId) }
+}
+
+/** Compare known folder values, including explicit empty. A missing legacy value never wins.
+ * @param {Item} a @param {Item} b @returns {number}
+ */
+export function compareFolder (a, b) {
+    if (typeof a.folder !== 'string') return typeof b.folder === 'string' ? -1 : 0
+    if (typeof b.folder !== 'string') return 1
+    const order = compareVersion(folderVersion(a), folderVersion(b))
+    if (order !== 0) return order
+    // Equal clocks can occur after a legacy roundtrip. Break a conflicting tie deterministically.
+    return a.folder === b.folder ? 0 : a.folder < b.folder ? -1 : 1
+}
+
+/** @param {Item} local @param {Item} remote @returns {Partial<Item>} */
+export function mergedFolder (local, remote) {
+    const winner = compareFolder(remote, local) > 0 ? remote : local
+    return typeof winner.folder === 'string'
+        ? { folder: winner.folder, folderVersion: folderVersion(winner) } : {}
 }
 
 /**

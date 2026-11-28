@@ -13,7 +13,7 @@
  * this device and are never taken from a remote copy.
  */
 
-import { GROUPS, compareVersion } from '../domain/item.js'
+import { GROUPS, compareFolder, compareVersion, mergedFolder } from '../domain/item.js'
 
 /**
  * @typedef {import('../domain/item.js').Item} Item
@@ -25,7 +25,7 @@ import { GROUPS, compareVersion } from '../domain/item.js'
 /** Which fields of a record each group owns. */
 const GROUP_FIELDS = /** @type {const} */ ({
     status: ['status', 'statusChangedAt', 'deletedAt'],
-    metadata: ['title', 'folder', 'pinned'],
+    metadata: ['title', 'pinned'],
     progress: ['progress'],
 })
 
@@ -85,16 +85,13 @@ export function mergeItem (local, remote) {
         versions[group] = theirs
         remoteWon = true
         for (const field of GROUP_FIELDS[group]) {
-            // A 1.0.0 entry has no folder at all. Its newer title must win, but
-            // its silence about the folder must not erase the local one.
-            if (field === 'folder' && typeof remote.folder !== 'string') continue
             /** @type {any} */ (merged)[field] = structuredClone(/** @type {any} */ (remote)[field])
         }
     }
 
     merged.versions = versions
-    if (remoteWon) merged.updatedAt = Math.max(local.updatedAt, remote.updatedAt)
-    return merged
+    if (remoteWon || compareFolder(remote, local) > 0) merged.updatedAt = Math.max(local.updatedAt, remote.updatedAt)
+    return { ...merged, ...mergedFolder(local, remote) }
 }
 
 /**

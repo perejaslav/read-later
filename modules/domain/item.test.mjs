@@ -5,6 +5,8 @@ import {
     applyStatus,
     bumpGroup,
     compareVersion,
+    changeFolder,
+    folderNameTooLong,
     isTrashExpired,
     itemFolder,
     normalizeFolder,
@@ -92,6 +94,21 @@ describe('newItem', () => {
 })
 
 describe('folder helpers', () => {
+    test('rejects more than 64 Unicode code points without rejecting 64 emoji', () => {
+        expect(folderNameTooLong('😀'.repeat(64))).toBe(false)
+        expect(folderNameTooLong('😀'.repeat(65))).toBe(true)
+        expect(folderNameTooLong('   ' + 'x'.repeat(64) + '  ')).toBe(false)
+    })
+
+    test('folder edits advance only their own clock; metadata edits freeze legacy folder clock', async () => {
+        const base = await makeItem()
+        const filed = changeFolder(base, 'Work', { now: NOW + 1, deviceId: 'A' })
+        expect(filed.versions).toEqual(base.versions)
+        expect(filed.folderVersion).toEqual({ c: 2, d: 'A' })
+        const renamed = bumpGroup({ ...filed, title: 'Edited' }, GROUPS.METADATA, { now: NOW + 2, deviceId: 'B' })
+        expect(renamed.folderVersion).toEqual(filed.folderVersion)
+        expect(renamed.versions.metadata).toEqual({ c: 2, d: 'B' })
+    })
     test('normalizeFolder keeps one line and at most 64 code points', () => {
         expect(normalizeFolder('  Work  ')).toBe('Work')
         expect(normalizeFolder('Work\n\tReading')).toBe('Work Reading')

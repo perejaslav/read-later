@@ -796,6 +796,9 @@
     "popup_folder_saved": {
         "message": "Folder saved"
     },
+    "folder_name_too_long": {
+        "message": "Folder name must contain at most 64 characters."
+    },
     "archive_folder": {
         "message": "Folder"
     },

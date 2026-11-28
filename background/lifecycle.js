@@ -1,6 +1,7 @@
 // @ts-check
 
 import { runMigrations } from '../modules/storage/migration.js'
+import { getDeviceId } from '../modules/storage/settings.js'
 import { ensureAlarms } from './alarms.js'
 import { refreshBadge } from './badge.js'
 import { reportShortcutAvailability } from './commands.js'
@@ -22,7 +23,7 @@ import { ensureMenus } from './menus.js'
  */
 async function migrate () {
     try {
-        const result = await runMigrations()
+        const result = await runMigrations({ deviceId: await getDeviceId() })
         if (!result.ok) {
             const failed = /** @type {{code: string, message: string}} */ (/** @type {unknown} */ (result))
             console.warn('Read Later: migration failed', failed.code, failed.message)

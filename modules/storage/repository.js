@@ -18,6 +18,9 @@ import {
     UNDO_TTL_MS,
     applyStatus,
     bumpGroup,
+    changeFolder,
+    compareFolder,
+    folderNameTooLong,
     compareVersion,
     isTrashExpired,
     newItem,
@@ -374,6 +377,7 @@ function cleanPatch (patch) {
 
     if (raw.folder !== undefined) {
         if (typeof raw.folder !== 'string') throw new TypeError('folder must be a string')
+        if (folderNameTooLong(raw.folder)) throw new TypeError('Folder name exceeds 64 Unicode characters')
         clean.folder = normalizeFolder(raw.folder)
     }
 
@@ -408,10 +412,13 @@ export async function updateItem (id, patch, { now = Date.now(), deviceId = '' }
         const item = await items.get(id)
         if (!item) return failure('not-found', `No record ${id}`)
 
-        let next = bumpGroup({ ...item, ...clean }, GROUPS.METADATA, { now, deviceId })
+        const { folder, ...metadata } = clean
+        let next = Object.keys(metadata).length > 0
+            ? bumpGroup({ ...item, ...metadata }, GROUPS.METADATA, { now, deviceId }) : item
+        if (typeof folder === 'string') next = changeFolder(next, folder, { now, deviceId })
         if (clean.localOnly === true) {
             next = { ...next, syncState: 'local', syncReason: null }
-        } else if (clean.localOnly === false && item.localOnly) {
+        } else if (!next.localOnly) {
             next = { ...next, syncState: 'pending', syncReason: null }
         }
 
@@ -610,7 +617,7 @@ export async function undoLast ({ now = Date.now(), deviceId = '' } = {}) {
 function sameVersions (left, right) {
     return compareVersion(left.versions.status, right.versions.status) === 0 &&
         compareVersion(left.versions.metadata, right.versions.metadata) === 0 &&
-        compareVersion(left.versions.progress, right.versions.progress) === 0
+        compareVersion(left.versions.progress, right.versions.progress) === 0 && compareFolder(left, right) === 0
 }
 
 /**

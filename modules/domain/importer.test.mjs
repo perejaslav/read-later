@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { newItem } from './item.js'
+import { changeFolder, newItem } from './item.js'
 import {
     EXPORT_SCHEMA_VERSION,
     MAX_IMPORT_BYTES,
@@ -164,6 +164,17 @@ describe('validateExport', () => {
 })
 
 describe('mergeImport', () => {
+    test('merges a folder-only edit and roundtrips its independent clock', async () => {
+        const local = await makeItem()
+        const incoming = changeFolder(local, 'Folder only', { now: NOW + 1, deviceId: 'B' })
+        const parsed = await parseExportFile(JSON.stringify(buildExport([incoming])))
+        expect(parsed.ok).toBe(true)
+        const report = mergeImport([local], parsed.items)
+        expect(report.accepted).toBe(1)
+        expect(report.items[0].folder).toBe('Folder only')
+        expect(report.items[0].folderVersion).toEqual(incoming.folderVersion)
+        expect(report.items[0].versions).toEqual(local.versions)
+    })
     test('roundtrip keeps every user field', async () => {
         const item = withProgress(await makeItem(), 0.55)
         item.folder = 'Longread'

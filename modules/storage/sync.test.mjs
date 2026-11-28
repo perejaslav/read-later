@@ -367,6 +367,7 @@ describe('two devices', () => {
         const key = `i:${item.id}`
         const mirror = structuredClone(world.dumpSync()[key])
         delete mirror.fd
+        delete mirror.fv
         mirror.t = 'Title from the old client'
         mirror.vs.md = [mirror.vs.md[0] + 1, 'old-client']
         world.remoteSet({ [key]: mirror })
@@ -378,6 +379,71 @@ describe('two devices', () => {
         if (!local.ok || !local.item) return
         expect(local.item.title).toBe('Title from the old client')
         expect(local.item.folder).toBe('Keep me')
+        expect(local.item.syncState).toBe('pending')
+        expect(await dump(STORE.OUTBOX)).toHaveLength(1)
+
+        // A third, clean device sees the legacy overwrite before it is repaired.
+        await useDevice('third')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await repository.getItem(item.id)).item?.folder).toBeUndefined()
+
+        await useDevice('laptop')
+        await sync.handleRemoteChanges({ [key]: { newValue: mirror } })
+        expect(await dump(STORE.OUTBOX)).toHaveLength(1)
+        device.failSync('set', new Error('network error: offline'))
+        expect((await sync.syncNow({ now: NOW })).pending).toBe(1)
+        expect((await sync.syncNow({ now: NOW + HOUR })).pending).toBe(0)
+        expect(world.dumpSync()[key].fd).toBe('Keep me')
+        expect(world.dumpSync()[key].t).toBe('Title from the old client')
+
+        await useDevice('third')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await repository.getItem(item.id)).item?.folder).toBe('Keep me')
+        expect(await dump(STORE.OUTBOX)).toHaveLength(0)
+        expect((await sync.handleRemoteChanges(fullPull())).changed).toBe(0)
+        expect((await sync.syncNow({ now: NOW + HOUR })).started).toBe(false)
+    })
+
+    test('parallel folder and title updates converge without a repair loop', async () => {
+        const item = await seed('https://example.com/parallel', { folder: 'Initial' })
+        const key = `i:${item.id}`
+        await sync.syncNow({ now: NOW })
+        await useDevice('phone')
+        await sync.handleRemoteChanges(fullPull())
+        await repository.updateItem(item.id, { title: 'New title' }, { now: NOW + 1, deviceId: 'phone' })
+        await useDevice('laptop')
+        await repository.updateItem(item.id, { folder: 'New folder' }, { now: NOW + 1, deviceId: 'laptop' })
+        await sync.syncNow({ now: NOW + 1 })
+        await useDevice('phone')
+        // Deliberately send a title edit without consuming the folder event first.
+        await sync.syncNow({ now: NOW + 1 })
+        await useDevice('laptop')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await sync.syncNow({ now: NOW + HOUR })).pending).toBe(0)
+        expect(world.dumpSync()[key].fd).toBe('New folder')
+        expect(world.dumpSync()[key].t).toBe('New title')
+        await useDevice('phone')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await repository.getItem(item.id)).item?.folder).toBe('New folder')
+        expect((await repository.getItem(item.id)).item?.title).toBe('New title')
+        expect((await sync.handleRemoteChanges(fullPull())).changed).toBe(0)
+        expect(await dump(STORE.OUTBOX)).toHaveLength(0)
+    })
+
+    test('explicit folder removal survives a stale cloud overwrite', async () => {
+        const item = await seed('https://example.com/remove-folder', { folder: 'Work' })
+        const key = `i:${item.id}`
+        await sync.syncNow({ now: NOW })
+        const stale = world.dumpSync()[key]
+        await repository.updateItem(item.id, { folder: '' }, { now: NOW + 1, deviceId: 'laptop' })
+        await sync.syncNow({ now: NOW + 1 })
+        world.remoteSet({ [key]: stale })
+        await sync.handleRemoteChanges(fullPull())
+        await sync.syncNow({ now: NOW + HOUR })
+        expect(world.dumpSync()[key].fd).toBe('')
+        await useDevice('third')
+        await sync.handleRemoteChanges(fullPull())
+        expect((await repository.getItem(item.id)).item?.folder).toBe('')
     })
 
     test('an offline deletion uploads its marker once the network returns', async () => {

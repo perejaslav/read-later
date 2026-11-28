@@ -13,7 +13,7 @@
 import { canonicalizeUrl } from '../modules/domain/url.js'
 import { STATUS, applyStatus, touchProgress } from '../modules/domain/item.js'
 import { STORE, withTx } from '../modules/storage/db.js'
-import { getSettings } from '../modules/storage/settings.js'
+import { getDeviceId, getSettings } from '../modules/storage/settings.js'
 import { normalizeOrigin, stopCollection, syncRegistrations } from '../modules/permissions.js'
 import { RPC } from './rpc.js'
 
@@ -225,6 +225,7 @@ export async function updateProgress (payload, sender) {
     const progress = { scroll, video, updatedAt: finite(rawProgress.updatedAt, now) }
 
     try {
+        const deviceId = await getDeviceId()
         const result = await withTx([STORE.ITEMS, STORE.OUTBOX], 'readwrite', async ctx => {
             const items = ctx.store(STORE.ITEMS)
             const existing = await items.index('canonicalKey').get(canonical.canonicalKey)
@@ -232,10 +233,10 @@ export async function updateProgress (payload, sender) {
                 return { ok: /** @type {const} */ (true), saved: false, reason: 'not-saved' }
             }
 
-            const next = touchProgress(existing, progress, { now })
+            const next = touchProgress(existing, progress, { now, deviceId })
             const archived = shouldAutoArchive(next, settings)
             const written = archived
-                ? applyStatus(next, STATUS.ARCHIVED, { now })
+                ? applyStatus(next, STATUS.ARCHIVED, { now, deviceId })
                 : next
             await items.put(written)
             await enqueueUpsert(ctx, next.id, now)
