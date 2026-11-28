@@ -8,7 +8,7 @@ Chrome-расширение (Manifest V3) для отложенного чтен
 | Команда | Что делает |
 |---|---|
 | `bun install` | ставит зависимости |
-| `bun run check` | `tsc --noEmit` + `eslint` + `bun test` (396 тестов) |
+| `bun run check` | `tsc --noEmit` + `eslint` + `bun test` (402 теста в 1.1.2) |
 | `bun test modules/domain/url.test.mjs` | один тестовый файл |
 | `bun run build` | собирает расширение в `dist/` |
 | `bun run zip` | `read-later-1.1.2.zip` + SHA-256 |

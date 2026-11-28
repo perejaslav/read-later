@@ -1,6 +1,6 @@
 # NOTICE
 
-Read Later 1.1.1 is a fork of **chrome-read-later** by **Will B Chang**
+Read Later 1.1.2 is a fork of **chrome-read-later** by **Will B Chang**
 (`willbchang`).
 
 - Original project: <https://github.com/willbchang/chrome-read-later>
@@ -58,6 +58,9 @@ Read Later 1.1.1 is a fork of **chrome-read-later** by **Will B Chang**
     before the old keys are removed.
 11. **Documentation.** Russian setup and usage guide, privacy policy,
     changelog, architecture notes and a test report.
+12. **Folders.** Flat folders replace tags; folder changes have independent
+    versions for Sync. The popup provides a folder filter, explicit per-record
+    move actions and bulk selection. See the changelog for migration details.
 
 Upstream files that are no longer used are removed in the commits that replace
 them. Files that remain unchanged keep their original copyright and are
@@ -67,6 +70,6 @@ distributed under the same AGPL-3.0 license.
 
 - The upstream copy of Dexie (`modules/libraries/dexie.min.js`) was not used by
   the new storage layer and has been removed from the repository; it is not part
-  of the 1.1.1 package.
+  of the 1.1.2 package.
 - Development dependencies (TypeScript, ESLint, fake-indexeddb, Playwright) are
   not part of the shipped extension.
