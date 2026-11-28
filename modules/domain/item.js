@@ -25,7 +25,7 @@ import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
  * @property {Status} status
  * @property {number} statusChangedAt
  * @property {boolean} pinned
- * @property {string[]} tags
+ * @property {string} [folder]  // absent on legacy records; '' means no folder
  * @property {Progress} progress
  * @property {{status: Version, metadata: Version, progress: Version}} versions
  * @property {'local'|'pending'|'synced'|'error'} syncState
@@ -54,6 +54,35 @@ export const DAY_MS = 24 * 60 * 60 * 1000
 export const DEFAULT_TRASH_DAYS = 30
 export const UNDO_TTL_MS = 10 * 60 * 1000
 export const FINISHED_PERCENT = 98
+
+/** The longest folder name the interface accepts. */
+export const FOLDER_MAX = 64
+
+/**
+ * A folder name as the interface stores it: one line, trimmed, at most
+ * `FOLDER_MAX` code points. Code points, not UTF-16 units, so an emoji at the
+ * boundary is never cut in half.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeFolder (value) {
+    if (typeof value !== 'string') return ''
+    const clean = value.normalize('NFC')
+        .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    return [...clean].slice(0, FOLDER_MAX).join('')
+}
+
+/**
+ * The folder a record belongs to. Legacy records and old sync entries have no
+ * folder field at all; for them this is the same as "no folder".
+ * @param {{folder?: unknown}|null|undefined} item
+ * @returns {string}
+ */
+export function itemFolder (item) {
+    return typeof item?.folder === 'string' ? item.folder : ''
+}
 
 /**
  * @param {string} text
@@ -131,7 +160,7 @@ export async function newItem ({ url, title, now = Date.now(), deviceId = '' }) 
         status: STATUS.INBOX,
         statusChangedAt: now,
         pinned: false,
-        tags: [],
+        folder: '',
         progress: { scroll: null, video: null, updatedAt: now },
         versions: {
             status: initialVersion(deviceId),

@@ -120,6 +120,47 @@ describe('mergeItem', () => {
         expect(merged.versions.metadata).toEqual(fresh.versions.metadata)
     })
 
+    test('a newer remote metadata without a folder keeps the local folder', async () => {
+        const local = { ...await makeItem('dev-a'), folder: 'Keep me' }
+        const remote = structuredClone(local)
+        delete remote.folder
+        remote.title = 'From an old client'
+        remote.versions.metadata = { c: 5, d: 'dev-b' }
+
+        const merged = mergeItem(local, remote)
+
+        expect(merged.title).toBe('From an old client')
+        expect(merged.folder).toBe('Keep me')
+        expect(merged.versions.metadata).toEqual({ c: 5, d: 'dev-b' })
+    })
+
+    test('an explicit empty folder from a newer remote clears the local folder', async () => {
+        const local = { ...await makeItem('dev-a'), folder: 'Old' }
+        const remote = { ...structuredClone(local), folder: '', versions: {
+            ...local.versions,
+            metadata: { c: 5, d: 'dev-b' },
+        } }
+
+        const merged = mergeItem(local, remote)
+        expect(merged.folder).toBe('')
+    })
+
+    test('parallel title and folder edits follow the metadata group winner', async () => {
+        const local = { ...await makeItem('dev-a'), folder: 'From A' }
+        const remote = { ...await makeItem('dev-b'), folder: 'From B', title: 'Title from B' }
+        local.title = 'Title from A'
+        local.versions.metadata = { c: 3, d: 'dev-a' }
+        remote.versions.metadata = { c: 3, d: 'dev-b' }
+
+        const merged = mergeItem(local, remote)
+
+        // The group is one unit: the device id breaks the tie, so both fields
+        // come from the same winner. Folder has no separate version by design.
+        expect(merged.versions.metadata).toEqual({ c: 3, d: 'dev-b' })
+        expect(merged.title).toBe('Title from B')
+        expect(merged.folder).toBe('From B')
+    })
+
     test('never takes the local-only flags of the other device', async () => {
         const local = await makeItem('dev-a')
         const remote = { ...await makeItem('dev-b'), localOnly: true, syncState: /** @type {const} */ ('local') }

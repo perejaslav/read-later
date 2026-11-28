@@ -1,6 +1,6 @@
 // @ts-check
 
-import { STATUS, compareVersion } from './item.js'
+import { STATUS, compareVersion, normalizeFolder } from './item.js'
 import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
 
 /**
@@ -12,7 +12,7 @@ import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
  * accepted, skipped as deleted, already present, or rejected with a place.
  */
 
-export const EXPORT_SCHEMA_VERSION = 1
+export const EXPORT_SCHEMA_VERSION = 2
 
 /** A larger file is refused before it is parsed. */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024
@@ -25,8 +25,7 @@ export const LIMITS = Object.freeze({
     title: 500,
     url: 4096,
     canonicalKey: 4096,
-    tags: 100,
-    tag: 64,
+    folder: 64,
     text: 2000,
 })
 
@@ -154,7 +153,9 @@ export function exportableItem (item) {
         status: /** @type {import('./item.js').Status} */ (item.status ?? STATUS.INBOX),
         statusChangedAt: finite(item.statusChangedAt),
         pinned: item.pinned === true,
-        tags: Array.isArray(item.tags) ? item.tags.filter(tag => typeof tag === 'string').slice(0, LIMITS.tags) : [],
+        // Omitted when the source has no folder at all: an old v1 file must not
+        // turn "unknown" into "no folder" during a merge.
+        ...(typeof item.folder === 'string' ? { folder: normalizeFolder(item.folder) } : {}),
         progress: progress(item.progress),
         versions: {
             status: version(versions.status, { c: 1, d: '' }),
@@ -248,23 +249,13 @@ function readItem (raw, index, errors) {
         bad = true
     }
 
-    let tags = []
-    if (raw.tags !== undefined) {
-        if (!Array.isArray(raw.tags)) {
-            push('tags', 'not-an-array')
-            bad = true
-        } else if (raw.tags.length > LIMITS.tags) {
-            push('tags', 'too-many')
+    let folder
+    if (raw.folder !== undefined) {
+        if (typeof raw.folder !== 'string') {
+            push('folder', 'not-a-string')
             bad = true
         } else {
-            for (const tag of raw.tags) {
-                if (typeof tag !== 'string' || tag.length > LIMITS.tag) {
-                    push('tags', 'invalid-tag')
-                    bad = true
-                    break
-                }
-            }
-            tags = raw.tags.filter(tag => typeof tag === 'string' && tag.length <= LIMITS.tag)
+            folder = normalizeFolder(raw.folder)
         }
     }
 
@@ -293,7 +284,7 @@ function readItem (raw, index, errors) {
         domain: parsed.domain,
         title: typeof raw.title === 'string' ? raw.title : parsed.domain,
         status,
-        tags,
+        ...(folder === undefined ? {} : { folder }),
     }))
 
     if (item.id === '') {
@@ -397,7 +388,6 @@ export function mergeRecords (local, incoming) {
         title: metadataNewer ? incoming.title : local.title,
         domain: metadataNewer ? incoming.domain : local.domain,
         pinned: metadataNewer ? incoming.pinned : local.pinned,
-        tags: metadataNewer ? [...incoming.tags] : [...local.tags],
         localOnly: metadataNewer ? incoming.localOnly : local.localOnly,
         status,
         statusChangedAt: statusNewer ? incoming.statusChangedAt : local.statusChangedAt,
@@ -417,6 +407,9 @@ export function mergeRecords (local, incoming) {
         },
         generation: Math.max(local.generation, incoming.generation),
     }
+    // A v1 export has no folder field. Its newer metadata may win the title and
+    // pin, but it must not erase a folder the local record already has.
+    if (metadataNewer && typeof incoming.folder === 'string') merged.folder = incoming.folder
     return merged
 }
 

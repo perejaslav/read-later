@@ -24,6 +24,7 @@ describe('archive page state', () => {
             progress:  'all',
             source:    'all',
             date:      'all',
+            folder:    null,
             sort:      'createdAt',
             dir:       'desc',
         })
@@ -50,6 +51,7 @@ describe('archive page state', () => {
             progress: 'finished',
             source:   'synced',
             date:     'week',
+            folder:   'Work',
         }
 
         expect(resetFilters(state)).toEqual({
@@ -59,6 +61,7 @@ describe('archive page state', () => {
             progress: 'all',
             source:   'all',
             date:     'all',
+            folder:   null,
             sort:     'title',
             dir:      'asc',
         })
@@ -81,6 +84,7 @@ describe('archive page state', () => {
             progress: 'in-progress',
             source:   'synced',
             date:     'month',
+            folder:   'Work',
             sort:     'progress',
             dir:      'asc',
         }
@@ -92,6 +96,7 @@ describe('archive page state', () => {
             progress: 'in-progress',
             source:   'synced',
             date:     'month',
+            folder:   'Work',
             sort:     'progress',
             dir:      'asc',
             offset:   400,
@@ -105,6 +110,7 @@ describe('archive page state', () => {
             progress: 'all',
             source:   'all',
             date:     'all',
+            folder:   null,
             sort:     'createdAt',
             dir:      'desc',
             offset:   0,
@@ -266,7 +272,7 @@ describe('render window for 10 000 records', () => {
 })
 
 describe('highlighting', () => {
-    test('highlights a domain and a tag fragment case-insensitively', () => {
+    test('highlights a domain and a folder fragment case-insensitively', () => {
         expect(splitMatches('example.com', 'EXAMPLE'))
             .toEqual([{ text: 'example', match: true }, { text: '.com', match: false }])
         expect(splitMatches('read-later', 'Later'))

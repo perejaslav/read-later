@@ -1,6 +1,6 @@
 // @ts-check
 
-import { STATUS, DAY_MS, FINISHED_PERCENT, progressPercent } from './item.js'
+import { STATUS, DAY_MS, FINISHED_PERCENT, itemFolder, progressPercent } from './item.js'
 
 /**
  * Search, filtering, sorting and counters for the popup and the archive page.
@@ -19,6 +19,7 @@ import { STATUS, DAY_MS, FINISHED_PERCENT, progressPercent } from './item.js'
  * @property {'all'|'unread'|'in-progress'|'finished'} [progress]
  * @property {Source} [source]
  * @property {DateWindow} [date]
+ * @property {string|null} [folder]  // null/undefined = any, '' = no folder
  * @property {number} [now]
  * @typedef {'createdAt'|'lastOpenedAt'|'title'|'progress'} SortField
  * @typedef {'asc'|'desc'} SortDirection
@@ -76,7 +77,7 @@ export function matchesQuery (item, search) {
     if (includesText(item.title, needle)) return true
     if (includesText(item.url, needle)) return true
     if (includesText(item.domain, needle)) return true
-    if (Array.isArray(item.tags) && item.tags.some(tag => includesText(tag, needle))) return true
+    if (includesText(itemFolder(item), needle)) return true
 
     return false
 }
@@ -87,8 +88,9 @@ export function matchesQuery (item, search) {
  * @returns {boolean}
  */
 function matchesFilters (item, query) {
-    const { filter = 'all', type = 'all', progress = 'all', source = 'all', date = 'all', now = Date.now() } = query
+    const { filter = 'all', type = 'all', progress = 'all', source = 'all', date = 'all', folder, now = Date.now() } = query
 
+    if (typeof folder === 'string' && itemFolder(item) !== folder) return false
     if (filter === 'video' && itemType(item) !== 'video') return false
     if (filter === 'pinned' && !item.pinned) return false
     if (filter === 'unread' && progressState(item) !== 'unread') return false
@@ -174,6 +176,37 @@ export function sortItems (items, sort = 'createdAt', dir = 'desc', locale = '')
         const order = Number(left) - Number(right)
         return order * sign
     })
+}
+
+/**
+ * Folder names of one section with their record counts, plus how many records
+ * have no folder. The list is derived from the records: there is no folder
+ * registry, so empty folders do not exist.
+ * @param {Item[]} items
+ * @param {{section?: Section, locale?: string}} [options]
+ * @returns {{folders: Array<{name: string, count: number}>, unfiled: number}}
+ */
+export function countFolders (items, { section = 'all', locale = '' } = {}) {
+    /** @type {Map<string, number>} */
+    const counts = new Map()
+    let unfiled = 0
+
+    for (const item of Array.isArray(items) ? items : []) {
+        if (section !== 'all' && item.status !== section) continue
+        const name = itemFolder(item)
+        if (name === '') {
+            unfiled += 1
+            continue
+        }
+        counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+
+    const collator = new Intl.Collator(locale || undefined, { sensitivity: 'base' })
+    const folders = [...counts]
+        .map(([name, count]) => ({ name, count }))
+        .sort((left, right) => collator.compare(left.name, right.name) || (left.name < right.name ? -1 : 1))
+
+    return { folders, unfiled }
 }
 
 /**

@@ -6,6 +6,8 @@ import {
     bumpGroup,
     compareVersion,
     isTrashExpired,
+    itemFolder,
+    normalizeFolder,
     itemId,
     newItem,
     progressPercent,
@@ -54,7 +56,7 @@ describe('newItem', () => {
             status: STATUS.INBOX,
             statusChangedAt: NOW,
             pinned: false,
-            tags: [],
+            folder: '',
             progress: { scroll: null, video: null, updatedAt: NOW },
             versions: {
                 status: { c: 1, d: DEVICE },
@@ -86,6 +88,25 @@ describe('newItem', () => {
     test('has no origin field', async () => {
         const item = await makeItem()
         expect('origin' in item).toBe(false)
+    })
+})
+
+describe('folder helpers', () => {
+    test('normalizeFolder keeps one line and at most 64 code points', () => {
+        expect(normalizeFolder('  Work  ')).toBe('Work')
+        expect(normalizeFolder('Work\n\tReading')).toBe('Work Reading')
+        expect(normalizeFolder('x'.repeat(100))).toHaveLength(64)
+        expect(normalizeFolder('и\u0306')).toBe('й')
+        expect(normalizeFolder('  <&>  ')).toBe('<&>')
+        expect(normalizeFolder('😀'.repeat(80))).toHaveLength(64 * 2)
+        expect([...normalizeFolder('😀'.repeat(80))]).toHaveLength(64)
+        expect(normalizeFolder(null)).toBe('')
+    })
+
+    test('itemFolder treats a missing field as no folder', () => {
+        expect(itemFolder({})).toBe('')
+        expect(itemFolder({ folder: '' })).toBe('')
+        expect(itemFolder({ folder: 'Work' })).toBe('Work')
     })
 })
 

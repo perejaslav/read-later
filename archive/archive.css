@@ -327,7 +327,9 @@ mark {
     text-overflow: ellipsis;
 }
 
-.rl-row-tag {
+.rl-row-folder {
+    overflow: hidden;
+    text-overflow: ellipsis;
     padding: 0 6px;
     border-radius: 999px;
     background: var(--rl-surface-subtle);
@@ -464,7 +466,7 @@ mark {
     gap: var(--rl-space-2);
 }
 
-.rl-tag-input {
+.rl-folder-input {
     width: 100%;
     padding: 6px 8px;
     border: 1px solid var(--rl-border);

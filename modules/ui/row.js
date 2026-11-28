@@ -1,6 +1,6 @@
 // @ts-check
 
-import { progressPercent } from '../domain/item.js'
+import { itemFolder, progressPercent } from '../domain/item.js'
 import { el } from './dom.js'
 import { faviconUrl, letterUrl } from './favicon.js'
 import { t } from './i18n.js'
@@ -20,6 +20,7 @@ import { t } from './i18n.js'
  * @property {string} url
  * @property {string} title
  * @property {string} domain
+ * @property {string} folder
  * @property {string} savedText
  * @property {string} savedExact
  * @property {string} savedIso
@@ -120,6 +121,7 @@ export function rowModel (item, { now = Date.now(), translate = t } = {}) {
         url: String(item.url ?? ''),
         title: String(item.title ?? '').trim() || translate('state_untitled'),
         domain: String(item.domain ?? '').trim() || translate('row_domain_unknown'),
+        folder: itemFolder(item),
         savedText: relativeTime(createdAt, now, translate),
         savedExact: exactTime(createdAt),
         savedIso: Number.isFinite(createdAt) ? new Date(createdAt).toISOString() : '',
@@ -245,6 +247,9 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction } =
 
     const meta = el('div', { class: 'rl-row-meta' }, [
         el('span', { class: 'rl-row-domain', text: model.domain, title: model.domain }, []),
+        ...(model.folder === '' ? [] : [
+            el('span', { class: 'rl-row-folder', text: model.folder, title: model.folder }, []),
+        ]),
         el('time', {
             class: 'rl-row-date',
             text: model.savedText,

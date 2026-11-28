@@ -21,10 +21,11 @@ import {
     compareVersion,
     isTrashExpired,
     newItem,
+    normalizeFolder,
     touchProgress,
     undoEntryFor,
 } from '../domain/item.js'
-import { countItems, filterItems, sortItems } from '../domain/query.js'
+import { countFolders, countItems, filterItems, sortItems } from '../domain/query.js'
 import { STORE, isStorageFailure, toStorageFailure, withTx } from './db.js'
 
 /** How many undo snapshots the stack keeps; older ones are evicted. */
@@ -306,6 +307,21 @@ export async function listItems (query = {}) {
 }
 
 /**
+ * Folder names of one section, derived from the records. There is no folder
+ * registry: a name exists while at least one record carries it.
+ * @param {'all'|'inbox'|'archived'|'trashed'} [section]
+ * @param {{locale?: string}} [options]
+ * @returns {Promise<{ok: true, folders: Array<{name: string, count: number}>, unfiled: number}|Failure>}
+ */
+export async function listFolders (section = 'all', { locale = '' } = {}) {
+    const known = section === 'inbox' || section === 'archived' || section === 'trashed' ? section : 'all'
+    return attempt(() => withTx([STORE.ITEMS], 'readonly', async ctx => {
+        const all = await ctx.store(STORE.ITEMS).getAll()
+        return { ok: /** @type {const} */ (true), ...countFolders(all, { section: known, locale }) }
+    }))
+}
+
+/**
  * Move a record between inbox, archive and trash. Trashing leaves an undo
  * snapshot in the same transaction.
  * @param {string} id
@@ -356,15 +372,9 @@ function cleanPatch (patch) {
         if (title) clean.title = title
     }
 
-    if (raw.tags !== undefined) {
-        if (!Array.isArray(raw.tags)) throw new TypeError('tags must be an array')
-        const tags = []
-        for (const tag of raw.tags) {
-            if (typeof tag !== 'string') throw new TypeError('tags must be strings')
-            const clean_tag = tag.trim()
-            if (clean_tag && !tags.includes(clean_tag)) tags.push(clean_tag)
-        }
-        clean.tags = tags
+    if (raw.folder !== undefined) {
+        if (typeof raw.folder !== 'string') throw new TypeError('folder must be a string')
+        clean.folder = normalizeFolder(raw.folder)
     }
 
     for (const key of ['pinned', 'localOnly']) {
@@ -380,7 +390,7 @@ function cleanPatch (patch) {
  * Change the editable fields of a record. Turning `localOnly` on demotes the
  * record from Chrome Sync instead of deleting the cloud copy.
  * @param {string} id
- * @param {{title?: string, tags?: string[], pinned?: boolean, localOnly?: boolean}} patch
+ * @param {{title?: string, folder?: string, pinned?: boolean, localOnly?: boolean}} patch
  * @param {ClockOptions} [options]
  * @returns {Promise<{ok: true, item: Item}|Failure>}
  */

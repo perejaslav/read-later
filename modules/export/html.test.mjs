@@ -5,7 +5,7 @@ const ITEM = {
     id: 'a'.repeat(64),
     url: 'https://example.com/article?a=1&b=2',
     title: 'A & B <read>',
-    tags: ['longread'],
+    folder: 'Longread',
     status: 'inbox',
     createdAt: 1764000000000,
 }
@@ -19,10 +19,18 @@ describe('buildBookmarksHtml', () => {
         expect(html).not.toContain('<read>')
     })
 
-    test('warns that progress is lost', () => {
+    test('warns that progress and folders are lost', () => {
         const html = buildBookmarksHtml([ITEM])
         expect(html.toLowerCase()).toContain('progress')
+        expect(html.toLowerCase()).toContain('folders')
         expect(html.toLowerCase()).toContain('not')
+    })
+
+    test('exports flat bookmarks: a folder is not written as a bookmark folder', () => {
+        const html = buildBookmarksHtml([ITEM])
+        expect(html).not.toContain('<H3>Longread</H3>')
+        expect(html).not.toContain('Longread</A>')
+        expect(html).toContain('A &amp; B &lt;read&gt;</A>')
     })
 })
 

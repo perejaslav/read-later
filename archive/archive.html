@@ -25,7 +25,7 @@
             </svg>
             <span class="rl-visually-hidden" data-i18n="common_search">Search</span>
             <input id="search" type="search" autocomplete="off" spellcheck="false"
-                   placeholder="Search title, URL, domain and tags"
+                   placeholder="Search title, URL, domain and folder"
                    data-i18n-placeholder="archive_search_placeholder"
                    aria-keyshortcuts="/">
             <kbd aria-hidden="true">/</kbd>
@@ -79,6 +79,13 @@
             </select>
         </label>
         <label class="rl-field">
+            <span data-i18n="archive_filter_folder">Folder</span>
+            <select id="filterFolder">
+                <option value="__all__" data-i18n="archive_filter_folder_all">All folders</option>
+                <option value="__none__" data-i18n="archive_filter_folder_none">Without a folder</option>
+            </select>
+        </label>
+        <label class="rl-field">
             <span data-i18n="archive_filter_date">Date</span>
             <select id="filterDate">
                 <option value="all" data-i18n="archive_filter_date_all">All time</option>
@@ -99,6 +106,7 @@
             <button type="button" data-bulk="archive" data-i18n="archive_bulk_archive">Archive</button>
             <button type="button" data-bulk="restore" data-i18n="archive_bulk_restore">Restore</button>
             <button type="button" data-bulk="trash" data-i18n="archive_bulk_trash">Move to trash</button>
+            <button type="button" data-bulk="folder" data-i18n="archive_bulk_folder">Move to folder</button>
             <button type="button" data-bulk="delete" data-i18n="archive_bulk_delete">Delete forever</button>
             <button type="button" data-bulk="export" data-i18n="archive_bulk_export">Export selected</button>
         </div>
@@ -126,13 +134,15 @@
     </div>
 </main>
 
-<dialog id="tagDialog" class="rl-dialog">
+<dialog id="folderDialog" class="rl-dialog">
     <form method="dialog">
-        <h2 data-i18n="archive_tags">Tags</h2>
-        <label class="rl-field" for="tagInput">
-            <span id="tagHint" data-i18n="archive_tags_hint">Separate tags with commas</span>
+        <h2 data-i18n="archive_folder">Folder</h2>
+        <label class="rl-field" for="folderInput">
+            <span id="folderHint" data-i18n="archive_folder_hint">Folder name; leave empty for none</span>
         </label>
-        <input id="tagInput" class="rl-tag-input" type="text" autocomplete="off" spellcheck="false">
+        <input id="folderInput" class="rl-folder-input" type="text" autocomplete="off" spellcheck="false"
+               list="folderOptions" maxlength="64">
+        <datalist id="folderOptions"></datalist>
         <div class="rl-dialog-actions">
             <button value="cancel" data-i18n="common_cancel">Cancel</button>
             <button value="save" class="rl-danger" data-i18n="common_save">Save</button>

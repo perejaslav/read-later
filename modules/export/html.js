@@ -7,8 +7,9 @@ import { canonicalizeUrl, isCanonicalUrlError } from '../domain/url.js'
  * with a small tokenizer instead of a DOM parser, so the importer works in the
  * worker and in tests without a document.
  *
- * A bookmarks file has no reading progress, no video position and no tags; the
- * exported file says so, and the settings page repeats it.
+ * A bookmarks file has no reading progress, no video position and no folders;
+ * the exported file says so, and the settings page repeats it. Import is
+ * richer: a Chrome bookmarks file keeps the folder path of every link.
  */
 
 export const MAX_BOOKMARK_BYTES = 25 * 1024 * 1024
@@ -146,7 +147,7 @@ export function buildBookmarksHtml (items, { generatedAt = Date.now() } = {}) {
     const lines = [
         '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
         '<!-- This is an automatically generated file. -->',
-        '<!-- Reading and video progress, tags, status and pinning are not kept in a bookmarks file. -->',
+        '<!-- Reading and video progress, folders, status and pinning are not kept in a bookmarks file. -->',
         '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
         '<TITLE>Read Later</TITLE>',
         '<H1>Read Later</H1>',

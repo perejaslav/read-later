@@ -59,11 +59,13 @@
         <button id="load-more" class="rl-more" type="button" hidden data-i18n="common_more">More</button>
     </main>
 
-    <div id="tag-editor" class="rl-tag-editor" hidden>
-        <label class="rl-tag-label" for="tag-input" data-i18n="popup_tags">Tags</label>
-        <input id="tag-input" class="rl-tag-input" type="text" autocomplete="off" spellcheck="false"
-            data-i18n-placeholder="popup_tags_hint" placeholder="Separate tags with commas">
-        <button id="tag-save" class="rl-button" type="button" data-i18n="common_save">Save</button>
+    <div id="folder-editor" class="rl-folder-editor" hidden>
+        <label class="rl-folder-label" for="folder-input" data-i18n="popup_folder">Folder</label>
+        <input id="folder-input" class="rl-folder-input" type="text" autocomplete="off" spellcheck="false"
+            list="folder-options" maxlength="64"
+            data-i18n-placeholder="popup_folder_hint" placeholder="Folder name; leave empty for none">
+        <datalist id="folder-options"></datalist>
+        <button id="folder-save" class="rl-button" type="button" data-i18n="common_save">Save</button>
     </div>
 
     <div id="toast-region" class="rl-toast-region"></div>

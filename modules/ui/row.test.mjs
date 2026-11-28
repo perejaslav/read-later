@@ -86,6 +86,7 @@ describe('rowModel', () => {
             url: 'https://example.com/article',
             title: 'A long article',
             domain: 'example.com',
+            folder: 'Work',
             createdAt: NOW - 2 * HOUR,
             pinned: false,
             progress: { scroll: { ratio: 0.42 }, video: null },
@@ -97,6 +98,7 @@ describe('rowModel', () => {
 
         expect(model.title).toBe('A long article')
         expect(model.domain).toBe('example.com')
+        expect(model.folder).toBe('Work')
         expect(model.savedText).toBe('2 h ago')
         expect(model.savedExact).not.toBe('')
         expect(model.progressText).toBe('42%')
@@ -152,5 +154,6 @@ describe('rowModel', () => {
 
         expect(model.title).toBe('Untitled')
         expect(model.domain).toBe('No domain')
+        expect(model.folder).toBe('')
     })
 })

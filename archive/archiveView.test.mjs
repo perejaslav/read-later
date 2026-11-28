@@ -1,13 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 import {
     countSites,
+    createState,
     filterArchivePages,
+    folderFromSelect,
+    folderMoveSummary,
+    folderSelectValue,
     getArchiveKeyBinding,
     getArchiveProgress,
     getDisplayUrl,
     getSiteName,
     groupArchivePages,
+    isFiltered,
+    resetFilters,
     splitMatches,
+    toQuery,
 } from './archiveView.mjs'
 
 const pages = [
@@ -104,6 +111,38 @@ describe('archive view', () => {
         })).toEqual({ label: '60%', type: 'scroll' })
         expect(getArchiveProgress({ scroll: { top: 0, percent: '0%' } }))
             .toBeUndefined()
+    })
+
+    test('round-trips folder filter values without colliding with names', () => {
+        expect(folderSelectValue(null)).toBe('__all__')
+        expect(folderSelectValue('')).toBe('__none__')
+        expect(folderSelectValue('__all__')).toBe('f:__all__')
+        expect(folderFromSelect('__all__')).toBeNull()
+        expect(folderFromSelect('__none__')).toBe('')
+        expect(folderFromSelect('f:__all__')).toBe('__all__')
+        expect(folderFromSelect('f:Работа / чтение')).toBe('Работа / чтение')
+    })
+
+    test('reports a partial bulk move and stays silent when every record moved', () => {
+        expect(folderMoveSummary(3, 0)).toBeNull()
+        expect(folderMoveSummary(3, 1)).toEqual({
+            key: 'archive_folder_partial',
+            params: { failed: 1, total: 3 },
+        })
+        expect(folderMoveSummary(0, 5).params).toEqual({ failed: 5, total: 0 })
+        expect(folderMoveSummary(3, -1)).toBeNull()
+    })
+
+    test('folder is part of the view state and the query', () => {
+        const base = createState()
+        expect(base.folder).toBeNull()
+        expect(isFiltered(base)).toBe(false)
+
+        const filtered = { ...base, folder: 'Work' }
+        expect(isFiltered(filtered)).toBe(true)
+        expect(toQuery(filtered).folder).toBe('Work')
+        expect(resetFilters(filtered).folder).toBeNull()
+        expect(isFiltered({ ...base, folder: '' })).toBe(true)
     })
 
     test('maps keys like the popup, with doubled d, g and y', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { countItems, filterItems, matchesQuery, sortItems } from './query.js'
+import { countFolders, countItems, filterItems, matchesQuery, sortItems } from './query.js'
 
 const NOW = 1764000000000
 const DAY = 24 * 60 * 60 * 1000
@@ -17,7 +17,7 @@ function makeItem (overrides = {}) {
         status: 'inbox',
         statusChangedAt: NOW,
         pinned: false,
-        tags: [],
+        folder: '',
         progress: { scroll: null, video: null, updatedAt: NOW },
         versions: {
             status: { c: 1, d: 'dev' },
@@ -58,7 +58,7 @@ const items = [
         createdAt: NOW - 1 * DAY,
         lastOpenedAt: NOW - DAY,
         status: 'inbox',
-        tags: ['design', 'ux'],
+        folder: 'Design',
         progress: withScroll(0.4),
     }),
     makeItem({
@@ -69,6 +69,7 @@ const items = [
         createdAt: NOW - 10 * DAY,
         lastOpenedAt: NOW - 2 * DAY,
         status: 'archived',
+        folder: 'Video',
         progress: withVideo(60, 120),
     }),
     makeItem({
@@ -92,17 +93,18 @@ const items = [
         lastOpenedAt: NOW - 3 * DAY,
         status: 'inbox',
         pinned: true,
+        folder: 'Design',
         syncState: 'pending',
         progress: withScroll(0.98),
     }),
 ]
 
 describe('matchesQuery', () => {
-    test('searches title, url, domain and tags, case-insensitively', () => {
+    test('searches title, url, domain and folder, case-insensitively', () => {
         expect(matchesQuery(items[0], 'reading')).toBe(true)
         expect(matchesQuery(items[0], 'BLOG.EXAMPLE.COM')).toBe(true)
         expect(matchesQuery(items[0], '/post')).toBe(true)
-        expect(matchesQuery(items[0], 'ux')).toBe(true)
+        expect(matchesQuery(items[0], 'design')).toBe(true)
         expect(matchesQuery(items[0], 'zebra')).toBe(false)
     })
 
@@ -140,6 +142,14 @@ describe('filterItems', () => {
         expect(filterItems(items, { filter: 'video' }).map(item => item.id)).toEqual(['b'])
         expect(filterItems(items, { filter: 'pinned' }).map(item => item.id)).toEqual(['d'])
         expect(filterItems(items, { filter: 'unread' }).map(item => item.id)).toEqual(['c'])
+    })
+
+    test('filters by folder, including records without one', () => {
+        expect(filterItems(items, { folder: 'Design' }).map(item => item.id)).toEqual(['a', 'd'])
+        expect(filterItems(items, { folder: 'Video' }).map(item => item.id)).toEqual(['b'])
+        expect(filterItems(items, { folder: '' }).map(item => item.id)).toEqual(['c'])
+        expect(filterItems(items, { folder: null }).map(item => item.id)).toEqual(['a', 'b', 'c', 'd'])
+        expect(filterItems(items, {}).map(item => item.id)).toEqual(['a', 'b', 'c', 'd'])
     })
 
     test('filters by storage source', () => {
@@ -194,6 +204,27 @@ describe('sortItems', () => {
         const source = [...items]
         sortItems(source, 'title', 'asc')
         expect(source.map(item => item.id)).toEqual(['a', 'b', 'c', 'd'])
+    })
+})
+
+describe('countFolders', () => {
+    test('counts folder names and records without one', () => {
+        expect(countFolders(items)).toEqual({
+            folders: [{ name: 'Design', count: 2 }, { name: 'Video', count: 1 }],
+            unfiled: 1,
+        })
+    })
+
+    test('counts only the requested section', () => {
+        expect(countFolders(items, { section: 'inbox' })).toEqual({
+            folders: [{ name: 'Design', count: 2 }],
+            unfiled: 0,
+        })
+        expect(countFolders(items, { section: 'archived' })).toEqual({
+            folders: [{ name: 'Video', count: 1 }],
+            unfiled: 0,
+        })
+        expect(countFolders(items, { section: 'trashed' })).toEqual({ folders: [], unfiled: 1 })
     })
 })
 

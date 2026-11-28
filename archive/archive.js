@@ -24,7 +24,7 @@ import {
     selectAll as selectAllIn,
     toggleSelection,
 } from '../modules/ui/bulk.js'
-import { progressPercent } from '../modules/domain/item.js'
+import { itemFolder, normalizeFolder, progressPercent } from '../modules/domain/item.js'
 import {
     PAGE_SIZE,
     archiveRoute,
@@ -34,6 +34,9 @@ import {
     computeWindow,
     createState,
     describeEmpty,
+    folderFromSelect,
+    folderMoveSummary,
+    folderSelectValue,
     isFiltered,
     normalizeSection,
     resetFilters,
@@ -100,6 +103,7 @@ const nodes = {
     filterProgress: $('filterProgress'),
     filterSource:  $('filterSource'),
     filterDate:    $('filterDate'),
+    filterFolder:  /** @type {HTMLSelectElement} */ ($('filterFolder')),
     resetFilters:  $('resetFilters'),
     errorBanner:   $('errorBanner'),
     errorText:     $('errorText'),
@@ -119,9 +123,10 @@ const nodes = {
     bulkSelectAll: $('bulkSelectAll'),
     bulkClear:     $('bulkClear'),
     bulkActions:   $('bulkActions'),
-    tagDialog:     $('tagDialog'),
-    tagInput:      /** @type {HTMLInputElement} */ ($('tagInput')),
-    tagHint:       $('tagHint'),
+    folderDialog:  /** @type {HTMLDialogElement} */ ($('folderDialog')),
+    folderInput:   /** @type {HTMLInputElement} */ ($('folderInput')),
+    folderHint:    $('folderHint'),
+    folderOptions: /** @type {HTMLDataListElement} */ ($('folderOptions')),
 }
 
 /** @type {typeof FALLBACK_SETTINGS} */
@@ -144,8 +149,8 @@ let rendered = { start: -1, end: -1 }
 let activeId = null
 /** @type {{selected: string[], anchor: string|null}} */
 let selection = createSelection()
-/** @type {string|null} */
-let tagTarget = null
+/** @type {string[]} */
+let folderTargets = []
 let keyState = initialKeyState()
 let searchTimer = 0
 let refreshTimer = 0
@@ -203,6 +208,7 @@ function initialState () {
         progress: pick(saved.progress, ['all', 'unread', 'in-progress', 'finished'], base.progress),
         source:   pick(saved.source, ['all', 'local', 'pending', 'synced', 'error'], base.source),
         date:     pick(saved.date, ['all', 'today', 'week', 'month', 'year'], base.date),
+        folder:   typeof saved.folder === 'string' ? saved.folder : null,
         sort:     pick(saved.sort, ['createdAt', 'lastOpenedAt', 'title', 'progress'], base.sort),
         dir:      pick(saved.dir, ['asc', 'desc'], base.dir),
     }
@@ -242,6 +248,12 @@ function bindEvents () {
     bindFilter(nodes.filterProgress, 'progress')
     bindFilter(nodes.filterSource, 'source')
     bindFilter(nodes.filterDate, 'date')
+    nodes.filterFolder.addEventListener('change', () => {
+        state = { ...state, folder: folderFromSelect(nodes.filterFolder.value) }
+        saveSession()
+        syncControls()
+        reload()
+    })
 
     nodes.resetFilters.addEventListener('click', applyReset)
     nodes.emptyReset.addEventListener('click', applyReset)
@@ -278,14 +290,12 @@ function bindEvents () {
         void runBulk(/** @type {HTMLElement} */ (button).dataset.bulk ?? '')
     })
 
-    nodes.tagDialog.addEventListener('close', () => {
-        if (nodes.tagDialog.returnValue !== 'save' || !tagTarget) return
-        const tags = nodes.tagInput.value
-            .split(',')
-            .map(tag => tag.trim())
-            .filter(Boolean)
-            .slice(0, 100)
-        void saveTags(tagTarget, tags)
+    nodes.folderDialog.addEventListener('close', () => {
+        if (nodes.folderDialog.returnValue !== 'save' || folderTargets.length === 0) return
+        const folder = normalizeFolder(nodes.folderInput.value)
+        const targets = [...folderTargets]
+        folderTargets = []
+        void saveFolder(targets, folder)
     })
 
     chrome.runtime.onMessage.addListener(onRuntimeMessage)
@@ -385,6 +395,7 @@ async function reload ({ keepScroll = false } = {}) {
         renderTabs()
         renderCount()
         renderEmpty()
+        await refreshFolders()
         await render()
     } catch (error) {
         if (run !== queryToken) return
@@ -393,7 +404,7 @@ async function reload ({ keepScroll = false } = {}) {
 }
 
 async function render () {
-    if (nodes.errorBanner.hidden === false) return
+    if (nodes.errorBanner.dataset.kind === 'error') return
 
     const win = computeWindow({
         total,
@@ -447,6 +458,47 @@ async function ensureWindow (start, end, run) {
         }
     }
     return true
+}
+
+/**
+ * Folder names and counts of the current section. The list is derived from
+ * records; the option for the active filter is kept even at count 0, so the
+ * page never jumps to another filter on its own.
+ * @param {Array<{name: string, count: number}>} folders
+ */
+function renderFolderOptions (folders) {
+    const names = Array.isArray(folders) ? folders.map(folder => folder.name) : []
+    if (state.folder !== null && state.folder !== '' && !names.includes(state.folder)) {
+        folders = [...folders, { name: state.folder, count: 0 }]
+    }
+
+    const options = [
+        el('option', { value: folderSelectValue(null), text: t('archive_filter_folder_all') }),
+        el('option', {
+            value: folderSelectValue(''),
+            text: t('archive_filter_folder_none'),
+        }),
+    ]
+    for (const folder of folders) {
+        options.push(el('option', {
+            value: folderSelectValue(folder.name),
+            text: t('archive_folder_option', { name: folder.name, count: folder.count }),
+        }))
+    }
+    nodes.filterFolder.replaceChildren(fragment(options))
+    nodes.filterFolder.value = folderSelectValue(state.folder)
+
+    const dataOptions = (Array.isArray(folders) ? folders : []).map(folder => el('option', { value: folder.name }))
+    nodes.folderOptions.replaceChildren(fragment(dataOptions))
+}
+
+async function refreshFolders () {
+    try {
+        const data = await rpc('folders:list', { section: state.section, locale: currentLang() })
+        renderFolderOptions(data?.folders ?? [])
+    } catch {
+        // The list keeps working; the filter simply shows the options it has.
+    }
 }
 
 /**
@@ -506,9 +558,10 @@ function createRow (item) {
 
     const meta = el('div', { class: 'rl-row-meta' }, [urlLabel])
 
-    for (const tag of (item.tags ?? []).slice(0, 3)) {
-        const chip = el('span', { class: 'rl-row-tag' })
-        appendHighlighted(chip, tag, state.search)
+    const folder = itemFolder(item)
+    if (folder !== '') {
+        const chip = el('span', { class: 'rl-row-folder', title: folder })
+        appendHighlighted(chip, folder, state.search)
         meta.append(chip)
     }
 
@@ -582,7 +635,7 @@ function rowActions (item) {
     const buttons = []
 
     buttons.push(actionButton(item, 'pin', item.pinned ? t('popup_action_unpin') : t('popup_action_pin')))
-    buttons.push(actionButton(item, 'tags', t('archive_tags')))
+    buttons.push(actionButton(item, 'folder', t('archive_folder')))
 
     if (item.status === 'inbox') {
         buttons.push(actionButton(item, 'archive', t('popup_action_archive')))
@@ -839,7 +892,7 @@ function perform (action) {
         case 'trash': return setStatus(id, 'trashed')
         case 'delete-forever': return askDelete(id)
         case 'pin': return togglePin(id)
-        case 'tags': return openTags(id)
+        case 'folder': return openFolder([id])
         default:
     }
 }
@@ -902,30 +955,52 @@ async function togglePin (id = activeId) {
 }
 
 /**
- * @param {string} id
+ * Open the folder dialog for one record or a bulk selection. Records that
+ * already share a folder get it pre-filled; a mixed selection starts empty.
+ * @param {string[]} ids
  */
-function openTags (id) {
-    const item = findItem(id)
-    if (!item) return
-    tagTarget = id
-    nodes.tagHint.textContent = t('archive_tags_hint')
-    nodes.tagInput.value = (item.tags ?? []).join(', ')
-    nodes.tagDialog.returnValue = ''
-    nodes.tagDialog.showModal()
-    nodes.tagInput.focus()
+function openFolder (ids) {
+    if (ids.length === 0) return
+
+    const items = ids.map(findItem).filter(Boolean)
+    folderTargets = [...new Set(ids)]
+    const first = items.length > 0 ? itemFolder(items[0]) : ''
+    const common = items.length === folderTargets.length && items.every(item => itemFolder(item) === first)
+        ? first
+        : ''
+
+    nodes.folderHint.textContent = t('archive_folder_hint')
+    nodes.folderInput.value = common
+    nodes.folderDialog.returnValue = ''
+    nodes.folderDialog.showModal()
+    nodes.folderInput.focus()
 }
 
 /**
- * @param {string} id
- * @param {string[]} tags
+ * Move every target to the same folder. A failed record does not roll back the
+ * successful ones; the count is reported and the list is reloaded from storage,
+ * so what is on screen is always what was actually written.
+ * @param {string[]} ids
+ * @param {string} folder
  */
-async function saveTags (id, tags) {
-    tagTarget = null
-    try {
-        await rpc('item:update', { id, patch: { tags } })
-        await reload({ keepScroll: true })
-    } catch (error) {
-        showError(error)
+async function saveFolder (ids, folder) {
+    let failed = 0
+    for (const id of ids) {
+        try {
+            await rpc('item:update', { id, patch: { folder } })
+        } catch {
+            failed += 1
+        }
+    }
+
+    await reload({ keepScroll: true })
+
+    const summary = folderMoveSummary(ids.length, failed)
+    if (summary) {
+        // A delayed `items:changed` reload would hide the notice immediately.
+        clearTimeout(refreshTimer)
+        refreshTimer = 0
+        showNotice(t(summary.key, summary.params))
     }
 }
 
@@ -961,6 +1036,11 @@ async function runBulk (action) {
 
         if (action === 'delete') {
             askBulkDelete(ids)
+            return
+        }
+
+        if (action === 'folder') {
+            openFolder(ids)
             return
         }
 
@@ -1108,6 +1188,7 @@ function syncControls () {
     nodes.filterProgress.value = state.progress
     nodes.filterSource.value = state.source
     nodes.filterDate.value = state.date
+    nodes.filterFolder.value = folderSelectValue(state.folder)
 
     if (document.activeElement !== nodes.search) nodes.search.value = state.search
 
@@ -1144,7 +1225,7 @@ function renderCount () {
 function renderEmpty () {
     const empty = describeEmpty(state, total)
 
-    nodes.emptyState.hidden = empty === null || nodes.errorBanner.hidden === false
+    nodes.emptyState.hidden = empty === null || nodes.errorBanner.dataset.kind === 'error'
     if (!empty) return
 
     nodes.emptyTitle.textContent = t(empty.titleKey)
@@ -1158,6 +1239,8 @@ function renderEmpty () {
  */
 function showError (error) {
     nodes.errorBanner.hidden = false
+    nodes.errorBanner.dataset.kind = 'error'
+    nodes.retry.hidden = false
     nodes.errorText.textContent = error?.message || t('error_storage')
     nodes.emptyState.hidden = true
     clear(nodes.listRows)
@@ -1165,8 +1248,21 @@ function showError (error) {
     rendered = { start: 0, end: 0 }
 }
 
+/**
+ * A non-blocking message: the list stays usable and scrollable.
+ * @param {string} message
+ */
+function showNotice (message) {
+    nodes.errorBanner.hidden = false
+    nodes.errorBanner.dataset.kind = 'notice'
+    nodes.retry.hidden = true
+    nodes.errorText.textContent = message
+}
+
 function hideError () {
     nodes.errorBanner.hidden = true
+    delete nodes.errorBanner.dataset.kind
+    nodes.retry.hidden = false
 }
 
 function readSession () {

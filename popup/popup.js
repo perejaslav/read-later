@@ -1,5 +1,6 @@
 // @ts-check
 
+import { itemFolder, normalizeFolder } from '../modules/domain/item.js'
 import { applyI18n, currentLang, initI18n, t } from '../modules/ui/i18n.js'
 import { initialKeyState, reduceKeys } from '../modules/ui/keys.js'
 import { relativeTime, renderRow, setRowSelected } from '../modules/ui/row.js'
@@ -51,9 +52,10 @@ const elements = {
     help: /** @type {HTMLButtonElement} */ (byId('open-help')),
     sync: byId('sync-status'),
     syncText: byId('sync-text'),
-    tagEditor: byId('tag-editor'),
-    tagInput: /** @type {HTMLInputElement} */ (byId('tag-input')),
-    tagSave: /** @type {HTMLButtonElement} */ (byId('tag-save')),
+    folderEditor: byId('folder-editor'),
+    folderInput: /** @type {HTMLInputElement} */ (byId('folder-input')),
+    folderOptions: /** @type {HTMLDataListElement} */ (byId('folder-options')),
+    folderSave: /** @type {HTMLButtonElement} */ (byId('folder-save')),
 }
 
 /** @type {Settings|null} */
@@ -169,7 +171,7 @@ function select (index, { scroll = true } = {}) {
     } else {
         elements.list.removeAttribute('aria-activedescendant')
     }
-    renderTagEditor()
+    renderFolderEditor()
 }
 
 function renderEmpty () {
@@ -219,7 +221,7 @@ function renderList () {
     elements.more.hidden = state.items.length >= state.total
     renderEmpty()
     select(state.selected, { scroll: false })
-    renderTagEditor()
+    renderFolderEditor()
 }
 
 /**
@@ -365,34 +367,53 @@ async function togglePin (item) {
 }
 
 /**
- * The tag field belongs to the selected row. It is hidden while there is no
- * record and follows the selection otherwise.
+ * The folder field belongs to the selected row. It is hidden while there is no
+ * record and follows the selection otherwise. An empty value removes the
+ * folder; a new name creates one by being written to the record.
  */
-function renderTagEditor () {
+function renderFolderEditor () {
     const item = currentItem()
-    elements.tagEditor.hidden = !item
+    elements.folderEditor.hidden = !item
     if (!item) return
-    if (document.activeElement !== elements.tagInput) {
-        elements.tagInput.value = (item.tags ?? []).join(', ')
+    if (document.activeElement !== elements.folderInput) {
+        elements.folderInput.value = itemFolder(item)
     }
 }
 
-async function saveTags () {
+/**
+ * Fill the suggestions with the folders of the inbox. The list is derived from
+ * records, so a folder disappears when its last record leaves it.
+ * @param {Array<{name: string, count: number}>} folders
+ */
+function renderFolderOptions (folders) {
+    elements.folderOptions.textContent = ''
+    for (const folder of folders) {
+        const option = document.createElement('option')
+        option.value = folder.name
+        option.label = t('archive_folder_count', { count: folder.count })
+        elements.folderOptions.appendChild(option)
+    }
+}
+
+async function refreshFolders () {
+    const reply = await send('folders:list', { section: 'inbox', locale: currentLang() })
+    if (!reply.ok) return
+    const folders = Array.isArray(reply.data?.folders) ? reply.data.folders : []
+    renderFolderOptions(folders)
+}
+
+async function saveFolder () {
     const item = currentItem()
     if (!item) return
 
-    const tags = elements.tagInput.value
-        .split(',')
-        .map(tag => tag.trim())
-        .filter(Boolean)
-        .slice(0, 100)
-
-    const reply = await send('item:update', { id: item.id, patch: { tags } })
+    const folder = normalizeFolder(elements.folderInput.value)
+    const reply = await send('item:update', { id: item.id, patch: { folder } })
     if (!reply.ok) {
         showError(reply.message)
         return
     }
-    showToast({ message: t('popup_tags_saved'), tone: 'success', durationMs: 3000 })
+    showToast({ message: t('popup_folder_saved'), tone: 'success', durationMs: 3000 })
+    await refreshFolders()
     await refresh()
 }
 
@@ -636,11 +657,11 @@ function bindEvents () {
     elements.archive.addEventListener('click', () => openExtensionPage('archive/archive.html'))
     elements.options.addEventListener('click', () => openExtensionPage('options/options.html'))
     elements.help.addEventListener('click', () => openExtensionPage('options/options.html#help'))
-    elements.tagSave.addEventListener('click', () => void saveTags())
-    elements.tagInput.addEventListener('keydown', event => {
+    elements.folderSave.addEventListener('click', () => void saveFolder())
+    elements.folderInput.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return
         event.preventDefault()
-        void saveTags()
+        void saveFolder()
     })
 
     for (const button of elements.filters.querySelectorAll('[data-filter]')) {
@@ -687,7 +708,9 @@ function bindEvents () {
 
     try {
         chrome.runtime.onMessage.addListener(message => {
-            if (message && message.type === 'items:changed') refreshSoon()
+            if (!message || message.type !== 'items:changed') return
+            void refreshFolders()
+            refreshSoon()
         })
     } catch {
         // No worker: the page still shows what it has.
@@ -718,6 +741,7 @@ async function start () {
 
     await restoreView()
     updateFilterButtons()
+    await refreshFolders()
     await refresh()
     await refreshSync()
 

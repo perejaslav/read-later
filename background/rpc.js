@@ -28,6 +28,7 @@ export const RPC = /** @type {const} */ ({
     UNDO: 'item:undo',
     OPEN: 'item:open',
     LIST_QUERY: 'list:query',
+    FOLDERS_LIST: 'folders:list',
     COUNTS_GET: 'counts:get',
     SETTINGS_GET: 'settings:get',
     SETTINGS_SET: 'settings:set',

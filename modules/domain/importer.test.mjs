@@ -47,7 +47,7 @@ describe('buildExport', () => {
         const archived = {
             ...await makeItem({ url: 'https://example.com/done' }),
             status: 'archived',
-            tags: ['longread'],
+            folder: 'Longread',
             pinned: true,
         }
         const doc = buildExport([withProgress(inbox, 0.4), archived])
@@ -56,7 +56,7 @@ describe('buildExport', () => {
         expect(typeof doc.exportedAt).toBe('number')
         expect(doc.items).toHaveLength(2)
         expect(doc.items[0].progress.scroll.ratio).toBe(0.4)
-        expect(doc.items[1].tags).toEqual(['longread'])
+        expect(doc.items[1].folder).toBe('Longread')
         expect(doc.items[1].pinned).toBe(true)
         expect(doc.settings).toBeUndefined()
     })
@@ -104,6 +104,16 @@ describe('parseExportFile', () => {
         expect(result.ok).toBe(true)
         expect(result.doc.items).toHaveLength(1)
     })
+
+    test('still accepts a v1 file and keeps its missing folder missing', async () => {
+        const item = await makeItem()
+        const doc = { schemaVersion: 1, exportedAt: NOW, items: [{ ...item }] }
+        delete doc.items[0].folder
+
+        const result = await parseExportFile(JSON.stringify(doc))
+        expect(result.ok).toBe(true)
+        expect('folder' in result.doc.items[0]).toBe(false)
+    })
 })
 
 describe('validateExport', () => {
@@ -126,6 +136,24 @@ describe('validateExport', () => {
         expect(result.items).toHaveLength(0)
     })
 
+    test('trims and shortens a long or non-ASCII folder to the limit', async () => {
+        const item = await makeItem()
+        const doc = buildExport([item])
+        doc.items[0].folder = `  ${'😀'.repeat(80)}  `
+        const result = validateExport(doc)
+        expect(result.ok).toBe(true)
+        expect([...result.items[0].folder]).toHaveLength(64)
+    })
+
+    test('rejects a folder that is not a string', async () => {
+        const item = await makeItem()
+        const doc = buildExport([item])
+        doc.items[0].folder = 42
+        const result = validateExport(doc)
+        expect(result.errors[0].field).toBe('folder')
+        expect(result.items).toHaveLength(0)
+    })
+
     test('rejects too many records with an explanation', async () => {
         const item = await makeItem()
         const doc = buildExport(Array.from({ length: 20001 }, () => item))
@@ -138,7 +166,7 @@ describe('validateExport', () => {
 describe('mergeImport', () => {
     test('roundtrip keeps every user field', async () => {
         const item = withProgress(await makeItem(), 0.55)
-        item.tags = ['tag-a', 'tag-b']
+        item.folder = 'Longread'
         item.pinned = true
         item.status = 'archived'
 
@@ -149,6 +177,34 @@ describe('mergeImport', () => {
         expect(report.accepted).toBe(1)
         expect(report.items).toHaveLength(1)
         expect(report.items[0]).toEqual(buildExport([item]).items[0])
+    })
+
+    test('a v1 import without a folder does not erase the local folder', async () => {
+        const local = { ...await makeItem(), folder: 'Keep me' }
+        const incoming = structuredClone(local)
+        delete incoming.folder
+        incoming.title = 'New title'
+        incoming.versions = {
+            ...incoming.versions,
+            metadata: { c: local.versions.metadata.c + 1, d: DEVICE },
+        }
+
+        const report = mergeImport([local], [incoming])
+        expect(report.items[0].title).toBe('New title')
+        expect(report.items[0].folder).toBe('Keep me')
+    })
+
+    test('an explicit empty folder clears the local one', async () => {
+        const local = { ...await makeItem(), folder: 'Old' }
+        const incoming = structuredClone(local)
+        incoming.folder = ''
+        incoming.versions = {
+            ...incoming.versions,
+            metadata: { c: local.versions.metadata.c + 1, d: DEVICE },
+        }
+
+        const report = mergeImport([local], [incoming])
+        expect(report.items[0].folder).toBe('')
     })
 
     test('a newer version wins and older progress does not overwrite status', async () => {

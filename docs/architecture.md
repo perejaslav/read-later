@@ -1,4 +1,4 @@
-# Архитектура Read Later 1.0.0
+# Архитектура Read Later 1.1.0
 
 Документ описывает то, что реально лежит в коде: схему базы, формат записи, протокол
 Chrome Sync, миграции и путь прогресса чтения. Имена модулей и функций совпадают с
@@ -42,7 +42,7 @@ IndexedDB `read-later`             chrome.storage.local (`rl:*`)
 | `status` | `inbox` \| `archived` \| `trashed` | состояние |
 | `statusChangedAt` | number | когда статус сменился |
 | `pinned` | boolean | закрепление |
-| `tags` | string[] | до 100 тегов |
+| `folder` | string (optional) | одна плоская папка; `''` — без папки, отсутствие поля — старая запись 1.0.0 |
 | `progress.scroll` | object \| null | `scrollTop`, `scrollHeight`, `viewportHeight`, `ratio`, `anchor`, `capturedAt` |
 | `progress.video` | object \| null | `currentTime`, `duration`, `playbackRate`, `mediaKey`, `at` |
 | `versions` | `{status, metadata, progress}` | у каждой группы `{c: number, d: string}` — счётчик и id устройства |
@@ -91,8 +91,9 @@ IndexedDB `read-later`             chrome.storage.local (`rl:*`)
 
 Ключи: `i:<id>` — запись, `t:<id>` — удаление, `d:<id>` — снятие репликации.
 Настройки — отдельный ключ. Формат записи — короткие имена полей (`u`, `k`, `t`,
-`st`, `pr`, `vs`…), версия схемы `v: 1`. Якорь и геометрия прокрутки в облако не
-уходят; остаются доля, `scrollTop`, высоты и время.
+`st`, `fd`, `pr`, `vs`…), версия схемы `v: 1`. Якорь и геометрия прокрутки в облако
+не уходят; остаются доля, `scrollTop`, высоты и время. `fd` — папка; запись 1.0.0
+поля не имеет, и слияние не стирает из-за этого локальную папку.
 
 Ограничения и как они соблюдаются:
 

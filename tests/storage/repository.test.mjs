@@ -175,6 +175,21 @@ describe('listItems', () => {
         expect(result.counts).toEqual({ inbox: 1, archived: 1, trashed: 0 })
     })
 
+    test('filters by folder, including records without one', async () => {
+        const first = await repository.savePage({ url: 'https://example.com/one', now: NOW, deviceId: 'dev' })
+        const second = await repository.savePage({ url: 'https://example.com/two', now: NOW + 1, deviceId: 'dev' })
+        await repository.updateItem(first.item.id, { folder: 'Work' }, { now: NOW + 2, deviceId: 'dev' })
+
+        const work = await repository.listItems({ folder: 'Work', now: NOW + 10 })
+        expect(work.items.map(item => item.id)).toEqual([first.item.id])
+
+        const none = await repository.listItems({ folder: '', now: NOW + 10 })
+        expect(none.items.map(item => item.id)).toEqual([second.item.id])
+
+        const all = await repository.listItems({ folder: null, now: NOW + 10 })
+        expect(all.total).toBe(2)
+    })
+
     test('pages the sorted list without hiding the total', async () => {
         for (let index = 0; index < 5; index += 1) {
             await repository.savePage({ url: `https://example.com/p${index}`, title: `P${index}`, now: NOW + index, deviceId: 'dev' })
@@ -200,6 +215,31 @@ describe('listItems', () => {
         } finally {
             globalThis.indexedDB = saved
         }
+    })
+})
+
+describe('listFolders', () => {
+    test('lists derived folders and the unfiled count for a section', async () => {
+        const first = await repository.savePage({ url: 'https://example.com/f1', now: NOW, deviceId: 'dev' })
+        const second = await repository.savePage({ url: 'https://example.com/f2', now: NOW + 1, deviceId: 'dev' })
+        const third = await repository.savePage({ url: 'https://example.com/f3', now: NOW + 2, deviceId: 'dev' })
+        await repository.updateItem(first.item.id, { folder: '  Work  ' }, { now: NOW + 3, deviceId: 'dev' })
+        await repository.updateItem(second.item.id, { folder: 'Work' }, { now: NOW + 4, deviceId: 'dev' })
+        await repository.setStatus(third.item.id, 'archived', { now: NOW + 5, deviceId: 'dev' })
+
+        const inbox = await repository.listFolders('inbox')
+        expect(inbox).toEqual({
+            ok: true,
+            folders: [{ name: 'Work', count: 2 }],
+            unfiled: 0,
+        })
+
+        const archived = await repository.listFolders('archived')
+        expect(archived).toEqual({ ok: true, folders: [], unfiled: 1 })
+
+        const all = await repository.listFolders('unknown')
+        expect(all.folders).toEqual([{ name: 'Work', count: 2 }])
+        expect(all.unfiled).toBe(1)
     })
 })
 
@@ -458,13 +498,13 @@ describe('updateItem', () => {
         const saved = await repository.savePage({ url: 'https://example.com/meta', now: NOW, deviceId: 'dev' })
         const result = await repository.updateItem(
             saved.item.id,
-            { title: '  New title  ', tags: ['a', ' a ', 'b'], pinned: true },
+            { title: '  New title  ', folder: '  Work  ', pinned: true },
             { now: NOW + 10, deviceId: 'dev' }
         )
 
         expect(result.ok).toBe(true)
         expect(result.item.title).toBe('New title')
-        expect(result.item.tags).toEqual(['a', 'b'])
+        expect(result.item.folder).toBe('Work')
         expect(result.item.pinned).toBe(true)
         expect(result.item.versions.metadata).toEqual({ c: 2, d: 'dev' })
         expect(result.item.versions.status).toEqual(saved.item.versions.status)
@@ -473,7 +513,7 @@ describe('updateItem', () => {
     test('rejects a bad patch and a missing record', async () => {
         const saved = await repository.savePage({ url: 'https://example.com/meta', now: NOW, deviceId: 'dev' })
 
-        const bad = await repository.updateItem(saved.item.id, { tags: 'not-an-array' }, { now: NOW, deviceId: 'dev' })
+        const bad = await repository.updateItem(saved.item.id, { folder: 42 }, { now: NOW, deviceId: 'dev' })
         expect(bad.ok).toBe(false)
         expect(bad.code).toBe('invalid')
 

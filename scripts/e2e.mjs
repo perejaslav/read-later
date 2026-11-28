@@ -228,7 +228,7 @@ try {
         document.querySelectorAll('#list .rl-row').length > 0, null, { timeout: 8000 })
 
     const version = await worker.evaluate(() => chrome.runtime.getManifest().version)
-    record('extension loads from dist/ (R01, A14)', version === '1.0.0', `manifest ${version}, id ${id}`)
+    record('extension loads from dist/ (R01, A14)', version === '1.1.0', `manifest ${version}, id ${id}`)
 
     const emptyState = await extensionPage.evaluate(() => ({
         title: document.querySelector('#empty-title')?.textContent ?? '',
@@ -266,6 +266,7 @@ try {
     }
 
     // ---------------------------------------------------------------- popup UI and keys
+    const folderName = 'E2E / Работа'
     let popup = await context.newPage()
     attachConsole(popup)
     await popup.setViewportSize({ width: 420, height: 600 })
@@ -312,6 +313,18 @@ try {
         trashed.data.items.some(item => item.id === trashedId) &&
         toastText.trim() !== '' && restored.data.items.some(item => item.id === trashedId),
         `toast: ${toastText.trim().replace(/\s+/g, ' ').slice(0, 80)}`)
+
+    // Assign a folder through the popup field; a new name creates it.
+    const folderTarget = await selectedId(popup)
+    await popup.fill('#folder-input', folderName)
+    await popup.click('#folder-save')
+    await popup.waitForTimeout(500)
+    const folderItems = await rpc(extensionPage, 'list:query', { folder: folderName, limit: 50 })
+    const folderList = await rpc(extensionPage, 'folders:list', { section: 'inbox' })
+    record('popup assigns a folder and creates it for the section (R20.1)',
+        folderItems.ok === true && folderItems.data.items.some(item => item.id === folderTarget) &&
+        folderList.ok === true && folderList.data.folders.some(folder => folder.name === folderName),
+        `target ${folderTarget.slice(0, 8)}, folders ${folderList.data?.folders?.map(folder => folder.name).join(', ')}`)
 
     // yy copies the URL.
     await popup.keyboard.press('y')
@@ -363,6 +376,30 @@ try {
     await archive.waitForTimeout(500)
     const inboxTitles = await archive.evaluate(() =>
         [...document.querySelectorAll('#listRows .rl-row-title')].map(node => node.textContent))
+    await archive.fill('#search', '')
+    await archive.waitForTimeout(300)
+    await archive.selectOption('#filterFolder', `f:${folderName}`)
+    await archive.waitForTimeout(500)
+    const folderRows = await archive.evaluate(() =>
+        [...document.querySelectorAll('#listRows .rl-archive-row')].map(row => ({
+            id: row.getAttribute('data-id') ?? '',
+            title: row.querySelector('.rl-row-title')?.textContent ?? '',
+        })))
+    record('archive filters by folder (R26.2)',
+        folderRows.length === 1 && folderRows[0].id === folderTarget,
+        `folder ${folderName}, rows ${folderRows.length}: ${folderRows.map(row => row.title).join(', ')}`)
+
+    // The folder filter survives a page reload; a session with the 1.0.0 shape
+    // has no folder key and simply falls back to "all folders".
+    await archive.reload()
+    await archive.waitForSelector('#listRows')
+    await archive.waitForTimeout(500)
+    const restoredFolder = await archive.inputValue('#filterFolder')
+    record('archive restores the folder filter from the session state (R26.2)',
+        restoredFolder === `f:${folderName}`, `restored ${restoredFolder}`)
+    await archive.selectOption('#filterFolder', '__all__')
+    await archive.waitForTimeout(300)
+
     await archive.fill('#search', 'no-such-record-zzz')
     await archive.waitForTimeout(500)
     const emptyVisible = await archive.evaluate(() => ({

@@ -308,6 +308,15 @@ body {
     flex: 0 1 auto;
 }
 
+.rl-row-folder {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--rl-surface-subtle);
+}
+
 .rl-row-date {
     flex: 0 0 auto;
 }
@@ -579,7 +588,7 @@ body {
     white-space: nowrap;
 }
 
-.rl-tag-editor {
+.rl-folder-editor {
     display: flex;
     gap: var(--rl-space-2);
     align-items: center;
@@ -588,11 +597,11 @@ body {
     background: var(--rl-surface);
 }
 
-.rl-tag-editor[hidden] {
+.rl-folder-editor[hidden] {
     display: none;
 }
 
-.rl-tag-label {
+.rl-folder-label {
     flex: none;
     color: var(--rl-muted);
     font-size: 11px;
@@ -600,7 +609,7 @@ body {
     letter-spacing: .04em;
 }
 
-.rl-tag-input {
+.rl-folder-input {
     flex: 1;
     min-width: 0;
     padding: 5px 8px;

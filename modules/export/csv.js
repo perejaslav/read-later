@@ -1,6 +1,6 @@
 // @ts-check
 
-import { progressPercent } from '../domain/item.js'
+import { itemFolder, progressPercent } from '../domain/item.js'
 
 /**
  * CSV export. A spreadsheet treats a cell that begins with `=`, `+`, `-` or
@@ -31,7 +31,7 @@ export function escapeCsvValue (value) {
  * @returns {string}
  */
 export function buildCsv (items) {
-    const header = ['title', 'url', 'domain', 'status', 'tags', 'pinned', 'createdAt', 'progress']
+    const header = ['title', 'url', 'domain', 'status', 'folder', 'pinned', 'createdAt', 'progress']
     const lines = [header.join(',')]
 
     for (const item of Array.isArray(items) ? items : []) {
@@ -41,7 +41,7 @@ export function buildCsv (items) {
             item.url ?? '',
             item.domain ?? '',
             item.status ?? '',
-            Array.isArray(item.tags) ? item.tags.join(', ') : '',
+            itemFolder(item),
             item.pinned === true ? 'true' : 'false',
             Number.isFinite(item.createdAt) ? new Date(Number(item.createdAt)).toISOString() : '',
             percent === null ? '' : String(percent),

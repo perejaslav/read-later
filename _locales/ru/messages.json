@@ -185,7 +185,7 @@
         "message": "Корзина"
     },
     "archive_search_placeholder": {
-        "message": "Искать по заголовку, адресу, домену и тегам"
+        "message": "Искать по заголовку, адресу, домену и папке"
     },
     "archive_filter_type": {
         "message": "Тип"
@@ -727,12 +727,6 @@
     "popup_action_sync": {
         "message": "Синхронизировать"
     },
-    "popup_action_add_tag": {
-        "message": "Добавить тег"
-    },
-    "row_tags_label": {
-        "message": "Теги"
-    },
     "options_sites_enable": {
         "message": "Включить прогресс для этого сайта"
     },
@@ -752,7 +746,7 @@
         "message": "Импорт закладок HTML"
     },
     "options_data_import_bookmarks_hint": {
-        "message": "Файл закладок Chrome; папки становятся одной строкой записей без тегов."
+        "message": "Файл закладок Chrome; папки закладок становятся папками записей."
     },
     "options_data_export_local": {
         "message": "Скачать только локальные записи"
@@ -793,22 +787,40 @@
     "archive_clear_selection": {
         "message": "Снять выделение"
     },
-    "archive_tags": {
-        "message": "Теги"
+    "popup_folder": {
+        "message": "Папка"
     },
-    "archive_tags_hint": {
-        "message": "Теги через запятую"
+    "popup_folder_hint": {
+        "message": "Имя папки; пусто — без папки"
     },
-    "archive_tags_saved": {
-        "message": "Теги сохранены"
+    "popup_folder_saved": {
+        "message": "Папка сохранена"
     },
-    "popup_tags": {
-        "message": "Теги"
+    "archive_folder": {
+        "message": "Папка"
     },
-    "popup_tags_hint": {
-        "message": "Теги через запятую"
+    "archive_folder_hint": {
+        "message": "Имя папки; пусто — без папки"
     },
-    "popup_tags_saved": {
-        "message": "Теги сохранены"
+    "archive_filter_folder": {
+        "message": "Папка"
+    },
+    "archive_filter_folder_all": {
+        "message": "Все папки"
+    },
+    "archive_filter_folder_none": {
+        "message": "Без папки"
+    },
+    "archive_folder_option": {
+        "message": "{name} ({count})"
+    },
+    "archive_folder_count": {
+        "message": "Записей: {count}"
+    },
+    "archive_bulk_folder": {
+        "message": "В папку"
+    },
+    "archive_folder_partial": {
+        "message": "Не удалось перенести {failed} из {total} записей"
     }
 }

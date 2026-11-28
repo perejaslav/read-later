@@ -51,12 +51,16 @@ async function dump (store) {
 
 /**
  * @param {string} url
- * @param {{title?: string, progress?: any}} [options]
+ * @param {{title?: string, progress?: any, folder?: string}} [options]
  */
-async function seed (url, { title = 'Page', progress } = {}) {
+async function seed (url, { title = 'Page', progress, folder = '' } = {}) {
     const result = await repository.savePage({ url, title, progress, now: NOW, deviceId: 'laptop' })
     if (!result.ok) throw new Error(result.message)
-    return result.item
+    if (folder === '') return result.item
+
+    const updated = await repository.updateItem(result.item.id, { folder }, { now: NOW, deviceId: 'laptop' })
+    if (!updated.ok) throw new Error(updated.message)
+    return updated.item
 }
 
 /**
@@ -81,6 +85,7 @@ describe('packItem', () => {
     test('packs a record into a compact entry and drops the text anchor', async () => {
         const item = await seed('https://example.com/long', {
             title: 'A long read',
+            folder: 'Reading',
             progress: {
                 scroll: {
                     scrollTop: 420,
@@ -103,12 +108,14 @@ describe('packItem', () => {
         expect(packed.bytes).toBe(bytes)
         expect(bytes).toBeLessThanOrEqual(8192)
         expect(packed.key).toBe(`i:${item.id}`)
+        expect(packed.value.fd).toBe('Reading')
 
         const back = sync.unpackItem(packed.key, packed.value)
         expect(back).not.toBeNull()
         if (!back) return
         expect(back.url).toBe(item.url)
         expect(back.title).toBe('A long read')
+        expect(back.folder).toBe('Reading')
         expect(back.status).toBe('inbox')
         expect(back.versions).toEqual(item.versions)
         expect(back.progress.scroll?.ratio).toBe(0.42)
@@ -121,6 +128,27 @@ describe('packItem', () => {
         const packed = sync.packItem({ ...item, title: 'x'.repeat(9000) })
 
         expect(packed).toEqual({ ok: false, reason: 'too-large', bytes: expect.any(Number) })
+    })
+
+    test('an old entry without fd has no folder at all, not an empty one', () => {
+        const base = {
+            v: 1,
+            id: 'a'.repeat(64),
+            u: 'https://example.com/a',
+            k: 'https://example.com/a',
+            st: 'inbox',
+            vs: { st: [1, 'd'], md: [1, 'd'], pr: [1, 'd'] },
+        }
+
+        const old = sync.unpackItem(`i:${base.id}`, base)
+        expect(old).not.toBeNull()
+        expect('folder' in old).toBe(false)
+
+        const withFolder = sync.unpackItem(`i:${base.id}`, { ...base, fd: 'Work' })
+        expect(withFolder.folder).toBe('Work')
+
+        const empty = sync.unpackItem(`i:${base.id}`, { ...base, fd: '' })
+        expect(empty.folder).toBe('')
     })
 
     test('ignores an entry that is not a record of this version', () => {
@@ -330,6 +358,26 @@ describe('two devices', () => {
         const twice = (await repository.listItems({ now: NOW })).items
         expect(twice).toEqual(once)
         expect(twice[0].id).toBe(item.id)
+    })
+
+    test('an old 1.0.0 client rewriting the record without fd does not erase the folder', async () => {
+        const item = await seed('https://example.com/old-client', { folder: 'Keep me' })
+        await sync.syncNow({ now: NOW })
+
+        const key = `i:${item.id}`
+        const mirror = structuredClone(world.dumpSync()[key])
+        delete mirror.fd
+        mirror.t = 'Title from the old client'
+        mirror.vs.md = [mirror.vs.md[0] + 1, 'old-client']
+        world.remoteSet({ [key]: mirror })
+
+        await sync.handleRemoteChanges({ [key]: { newValue: mirror } })
+
+        const local = await repository.getItem(item.id)
+        expect(local.ok).toBe(true)
+        if (!local.ok || !local.item) return
+        expect(local.item.title).toBe('Title from the old client')
+        expect(local.item.folder).toBe('Keep me')
     })
 
     test('an offline deletion uploads its marker once the network returns', async () => {

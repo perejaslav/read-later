@@ -25,12 +25,39 @@ import { storageLabel, storageState } from '../modules/ui/row.js'
  * @property {ProgressFilter} progress
  * @property {SourceFilter} source
  * @property {DateFilter} date
+ * @property {string|null} folder  // null = any, '' = without a folder
  * @property {SortField} sort
  * @property {SortDirection} dir
  */
 
 /** Tabs of the page, in the order the brief names them. */
 export const SECTIONS = /** @type {const} */ (['inbox', 'archived', 'trashed'])
+
+/** Select values for the folder filter; names are prefixed so `all` or an
+ * empty string can never collide with a real folder. */
+export const FOLDER_ALL = '__all__'
+export const FOLDER_NONE = '__none__'
+export const FOLDER_PREFIX = 'f:'
+
+/**
+ * @param {string|null} folder
+ * @returns {string}
+ */
+export function folderSelectValue (folder) {
+    if (folder === null) return FOLDER_ALL
+    if (folder === '') return FOLDER_NONE
+    return `${FOLDER_PREFIX}${folder}`
+}
+
+/**
+ * @param {string} value
+ * @returns {string|null}
+ */
+export function folderFromSelect (value) {
+    if (value === FOLDER_ALL || typeof value !== 'string') return null
+    if (value === FOLDER_NONE) return ''
+    return value.startsWith(FOLDER_PREFIX) ? value.slice(FOLDER_PREFIX.length) : null
+}
 
 /** At most this many rows may live in the DOM at once. */
 export const MAX_RENDER_ROWS = 200
@@ -64,6 +91,7 @@ export function createState () {
         progress: 'all',
         source:   'all',
         date:     'all',
+        folder:   null,
         sort:     'createdAt',
         dir:      'desc',
     }
@@ -127,7 +155,8 @@ export function isFiltered (state) {
     return state.type !== 'all' ||
         state.progress !== 'all' ||
         state.source !== 'all' ||
-        state.date !== 'all'
+        state.date !== 'all' ||
+        state.folder !== null
 }
 
 /**
@@ -143,6 +172,7 @@ export function resetFilters (state) {
         progress: 'all',
         source:   'all',
         date:     'all',
+        folder:   null,
     }
 }
 
@@ -167,7 +197,8 @@ export function withSort (state, field) {
  * @param {{offset?: number, limit?: number}} [page]
  * @returns {{section: Section, query: string, type: TypeFilter,
  *            progress: ProgressFilter, source: SourceFilter, date: DateFilter,
- *            sort: SortField, dir: SortDirection, offset: number, limit: number}}
+ *            folder: string|null, sort: SortField, dir: SortDirection,
+ *            offset: number, limit: number}}
  */
 export function toQuery (state, { offset = 0, limit = PAGE_SIZE } = {}) {
     return {
@@ -177,6 +208,7 @@ export function toQuery (state, { offset = 0, limit = PAGE_SIZE } = {}) {
         progress: state.progress,
         source:   state.source,
         date:     state.date,
+        folder:   state.folder,
         sort:     state.sort,
         dir:      state.dir,
         offset,
@@ -200,6 +232,21 @@ export function sectionTabs (counts = {}, active = 'inbox') {
         href:     `#${id}`,
         active:   id === active,
     }))
+}
+
+/**
+ * The message for a bulk folder move, or null when every record moved.
+ * @param {number} total
+ * @param {number} failed
+ * @returns {{key: string, params: {failed: number, total: number}}|null}
+ */
+export function folderMoveSummary (total, failed) {
+    const failures = Math.max(0, Math.floor(Number(failed) || 0))
+    if (failures === 0) return null
+    return {
+        key: 'archive_folder_partial',
+        params: { failed: failures, total: Math.max(0, Math.floor(Number(total) || 0)) },
+    }
 }
 
 /**

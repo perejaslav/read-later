@@ -185,7 +185,7 @@
         "message": "Trash"
     },
     "archive_search_placeholder": {
-        "message": "Search title, URL, domain and tags"
+        "message": "Search title, URL, domain and folder"
     },
     "archive_filter_type": {
         "message": "Type"
@@ -727,12 +727,6 @@
     "popup_action_sync": {
         "message": "Sync"
     },
-    "popup_action_add_tag": {
-        "message": "Add a tag"
-    },
-    "row_tags_label": {
-        "message": "Tags"
-    },
     "options_sites_enable": {
         "message": "Enable progress for this site"
     },
@@ -752,7 +746,7 @@
         "message": "Import bookmarks HTML"
     },
     "options_data_import_bookmarks_hint": {
-        "message": "A Chrome bookmarks file; folders become one line of tags-free records."
+        "message": "A Chrome bookmarks file; bookmark folders become record folders."
     },
     "options_data_export_local": {
         "message": "Download local records only"
@@ -793,22 +787,40 @@
     "archive_clear_selection": {
         "message": "Clear selection"
     },
-    "archive_tags": {
-        "message": "Tags"
+    "popup_folder": {
+        "message": "Folder"
     },
-    "archive_tags_hint": {
-        "message": "Separate tags with commas"
+    "popup_folder_hint": {
+        "message": "Folder name; leave empty for none"
     },
-    "archive_tags_saved": {
-        "message": "Tags saved"
+    "popup_folder_saved": {
+        "message": "Folder saved"
     },
-    "popup_tags": {
-        "message": "Tags"
+    "archive_folder": {
+        "message": "Folder"
     },
-    "popup_tags_hint": {
-        "message": "Separate tags with commas"
+    "archive_folder_hint": {
+        "message": "Folder name; leave empty for none"
     },
-    "popup_tags_saved": {
-        "message": "Tags saved"
+    "archive_filter_folder": {
+        "message": "Folder"
+    },
+    "archive_filter_folder_all": {
+        "message": "All folders"
+    },
+    "archive_filter_folder_none": {
+        "message": "Without a folder"
+    },
+    "archive_folder_option": {
+        "message": "{name} ({count})"
+    },
+    "archive_folder_count": {
+        "message": "Records: {count}"
+    },
+    "archive_bulk_folder": {
+        "message": "Move to folder"
+    },
+    "archive_folder_partial": {
+        "message": "Could not move {failed} of {total} records"
     }
 }

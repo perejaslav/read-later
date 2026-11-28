@@ -14,7 +14,7 @@
  * marker, `d:<id>` is "this record is local only from now on".
  */
 
-import { compareVersion } from '../domain/item.js'
+import { compareVersion, itemFolder } from '../domain/item.js'
 import { STORE, withTx } from './db.js'
 import { applyTombstone, mergeItem, recordVersion } from './merge.js'
 import { getSettings } from './settings.js'
@@ -175,7 +175,10 @@ export function packItem (item) {
         st: item.status,
         sc: item.statusChangedAt,
         p: item.pinned ? 1 : 0,
-        tg: item.tags ?? [],
+        // Always written, including the empty string. A missing `fd` means the
+        // entry came from 1.0.0 and says nothing about the folder; `''` means
+        // "no folder" on purpose. `mergeItem` keeps the difference.
+        fd: itemFolder(item),
         pr: packProgress(item),
         vs: {
             st: packVersion(item.versions.status),
@@ -224,8 +227,10 @@ export function unpackItem (key, value) {
     const versions = raw.vs ?? {}
     const scroll = raw.pr?.s
     const video = raw.pr?.v
+    const folder = typeof raw.fd === 'string' ? raw.fd : undefined
 
     return {
+        ...(folder === undefined ? {} : { folder }),
         id: raw.id,
         url: raw.u,
         canonicalKey: raw.k,
@@ -237,7 +242,6 @@ export function unpackItem (key, value) {
         status: raw.st,
         statusChangedAt: Number.isFinite(raw.sc) ? raw.sc : 0,
         pinned: raw.p === 1,
-        tags: Array.isArray(raw.tg) ? raw.tg.filter(/** @param {unknown} tag */ tag => typeof tag === 'string') : [],
         progress: {
             scroll: scroll
                 ? {

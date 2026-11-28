@@ -36,7 +36,7 @@ describe('buildCsv', () => {
                 url: 'https://example.com/a',
                 domain: 'example.com',
                 status: 'inbox',
-                tags: ['one', 'two'],
+                folder: 'Work, reading',
                 pinned: true,
                 createdAt: 1764000000000,
                 progress: null,
@@ -44,8 +44,8 @@ describe('buildCsv', () => {
         ])
 
         const [header, row] = text.trim().split('\r\n')
-        expect(header).toBe('title,url,domain,status,tags,pinned,createdAt,progress')
-        expect(row).toContain('"one, two"')
+        expect(header).toBe('title,url,domain,status,folder,pinned,createdAt,progress')
+        expect(row).toContain('"Work, reading"')
         expect(row).toContain('https://example.com/a')
     })
 

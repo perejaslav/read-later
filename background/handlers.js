@@ -4,7 +4,7 @@ import * as repository from '../modules/storage/repository.js'
 import { getSettings, setSettings } from '../modules/storage/settings.js'
 import { syncNow, syncStatus } from '../modules/storage/sync.js'
 import { STORE, withTx } from '../modules/storage/db.js'
-import { GROUPS, bumpGroup, newItem } from '../modules/domain/item.js'
+import { GROUPS, bumpGroup, newItem, normalizeFolder } from '../modules/domain/item.js'
 import {
     buildExport,
     importRecords,
@@ -288,6 +288,7 @@ async function listQuery (payload) {
         progress: query.progress,
         source: query.source,
         date: query.date,
+        folder: typeof query.folder === 'string' ? query.folder : undefined,
         sort: query.sort,
         dir: query.dir,
         locale: typeof query.locale === 'string' ? query.locale : '',
@@ -301,6 +302,25 @@ async function listQuery (payload) {
         ok: true,
         data: { items: result.items, total: result.total, counts: result.counts },
     }
+}
+
+/**
+ * Folder names of the section the caller is looking at. No section means
+ * every status, so the popup can ask for the inbox and the archive for the
+ * tab it shows. The list is derived from records, not stored separately.
+ * @param {any} payload
+ * @returns {Promise<any>}
+ */
+async function listFolders (payload) {
+    const query = isObject(payload) ? payload : {}
+    const section = query.section === 'inbox' || query.section === 'archived' || query.section === 'trashed'
+        ? query.section
+        : 'all'
+    const result = await repository.listFolders(section, {
+        locale: typeof query.locale === 'string' ? query.locale : '',
+    })
+    if (!result.ok) return fromFailure(result)
+    return { ok: true, data: { folders: result.folders, unfiled: result.unfiled } }
 }
 
 /**
@@ -722,7 +742,9 @@ async function importBookmarks (payload) {
     let errors = 0
     for (const link of parsed.links) {
         try {
-            incoming.push(await newItem({ url: link.url, title: link.title, now }))
+            const item = await newItem({ url: link.url, title: link.title, now })
+            item.folder = normalizeFolder(link.folder)
+            incoming.push(item)
         } catch {
             errors += 1
         }
@@ -847,6 +869,7 @@ export function createHandlers () {
         [RPC.UNDO]: undoLast,
         [RPC.OPEN]: openItem,
         [RPC.LIST_QUERY]: listQuery,
+        [RPC.FOLDERS_LIST]: listFolders,
         [RPC.COUNTS_GET]: counts,
         [RPC.SETTINGS_GET]: readSettings,
         [RPC.SETTINGS_SET]: writeSettings,
