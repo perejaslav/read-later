@@ -96,6 +96,7 @@ describe('parseExportFile', () => {
         const result = await parseExportFile(JSON.stringify(doc))
         expect(result.ok).toBe(false)
         expect(result.code).toBe('version')
+        expect(result.params).toEqual({ file: EXPORT_SCHEMA_VERSION + 1, supported: EXPORT_SCHEMA_VERSION })
     })
 
     test('accepts its own export', async () => {

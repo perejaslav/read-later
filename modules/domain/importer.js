@@ -45,10 +45,17 @@ const ID_PATTERN = /^[a-f0-9]{64}$/i
  * @param {string} code
  * @param {string} message
  * @param {number} [index]
- * @returns {{ok: false, code: string, message: string, index?: number}}
+ * @param {Record<string, string|number>} [params] values for the localized line
+ * @returns {{ok: false, code: string, message: string, index?: number,
+ *            params?: Record<string, string|number>}}
  */
-function failure (code, message, index) {
-    return index === undefined ? { ok: false, code, message } : { ok: false, code, message, index }
+function failure (code, message, index, params) {
+    /** @type {{ok: false, code: string, message: string, index?: number,
+     *         params?: Record<string, string|number>}} */
+    const result = { ok: false, code, message }
+    if (index !== undefined) result.index = index
+    if (params !== undefined) result.params = params
+    return result
 }
 
 /**
@@ -302,7 +309,8 @@ function readItem (raw, index, errors) {
  * @param {unknown} doc
  * @returns {{ok: true, doc: {schemaVersion: number, exportedAt: number,
  *            items: Item[], settings?: Record<string, any>}, items: Item[], errors: ValidationError[]}
- *          | {ok: false, code: string, message: string, index?: number}}
+ *          | {ok: false, code: string, message: string, index?: number,
+ *             params?: Record<string, string|number>}}
  */
 export function validateExport (doc) {
     if (!isObject(doc)) return failure('invalid', 'The file is not a Read Later export')
@@ -314,7 +322,9 @@ export function validateExport (doc) {
     if (schemaVersion > EXPORT_SCHEMA_VERSION) {
         return failure(
             'version',
-            `The file was made by a newer version (${schemaVersion}); this extension supports ${EXPORT_SCHEMA_VERSION}`
+            `The file was made by a newer version (${schemaVersion}); this extension supports ${EXPORT_SCHEMA_VERSION}`,
+            undefined,
+            { file: schemaVersion, supported: EXPORT_SCHEMA_VERSION }
         )
     }
     if (!Array.isArray(doc.items)) return failure('invalid', 'The file has no list of records')
@@ -351,7 +361,8 @@ export function validateExport (doc) {
  * @param {string} text
  * @returns {Promise<{ok: true, doc: {schemaVersion: number, exportedAt: number,
  *            items: Item[], settings?: Record<string, any>}, items: Item[], errors: ValidationError[]}
- *          | {ok: false, code: string, message: string, index?: number}>}
+ *          | {ok: false, code: string, message: string, index?: number,
+ *             params?: Record<string, string|number>}>}
  */
 export async function parseExportFile (text) {
     if (typeof text !== 'string') return failure('invalid', 'The file is not text')

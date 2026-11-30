@@ -596,7 +596,7 @@
         "message": "The file is larger than 25 MiB"
     },
     "error_import_version": {
-        "message": "The file was created by a newer version of the extension"
+        "message": "The file was created by a newer version of the extension: file format {file}, supports up to {supported}"
     },
     "error_sync": {
         "message": "Sync failed"

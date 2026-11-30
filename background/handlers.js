@@ -440,12 +440,12 @@ const IMPORT_ERROR_KEYS = {
 }
 
 /**
- * @param {{code: string, message: string}} failureResult
+ * @param {{code: string, message: string, params?: Record<string, string|number>}} failureResult
  * @returns {Promise<{ok: false, code: string, message: string}>}
  */
 async function fromImportFailure (failureResult) {
     const key = IMPORT_ERROR_KEYS[failureResult.code]
-    const text = key ? await localizedText(key, failureResult.message) : failureResult.message
+    const text = key ? await localizedText(key, failureResult.message, failureResult.params) : failureResult.message
     return failure(failureResult.code, text)
 }
 
@@ -585,7 +585,7 @@ async function previewImport (payload) {
     if (!source.ok) return source
 
     const parsed = await parseExportFile(source.text)
-    if (parsed.ok !== true) return fromImportFailure(/** @type {{code: string, message: string}} */ (/** @type {unknown} */ (parsed)))
+    if (parsed.ok !== true) return fromImportFailure(/** @type {{code: string, message: string, params?: Record<string, string|number>}} */ (/** @type {unknown} */ (parsed)))
 
     const items = await allItems()
     if (!items.ok) return fromFailure(items)
@@ -620,7 +620,7 @@ async function applyImport (payload) {
     if (!source.ok) return source
 
     const parsed = await parseExportFile(source.text)
-    if (parsed.ok !== true) return fromImportFailure(/** @type {{code: string, message: string}} */ (/** @type {unknown} */ (parsed)))
+    if (parsed.ok !== true) return fromImportFailure(/** @type {{code: string, message: string, params?: Record<string, string|number>}} */ (/** @type {unknown} */ (parsed)))
 
     const items = await allItems()
     if (!items.ok) return fromFailure(items)

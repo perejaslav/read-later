@@ -90,11 +90,12 @@ export async function describeFailure (code, fallback = '') {
  * question. A missing key falls back to the provided text, never to the key.
  * @param {string} key
  * @param {string} [fallback]
+ * @param {Record<string, string|number>} [params] values for `{name}` slots
  * @returns {Promise<string>}
  */
-export async function localizedText (key, fallback = '') {
+export async function localizedText (key, fallback = '', params = {}) {
     await ensureI18n()
-    const text = t(key)
+    const text = t(key, params)
     if (text && text !== key) return text
     return browserMessage(key) || fallback
 }
