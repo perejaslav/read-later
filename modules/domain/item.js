@@ -29,6 +29,7 @@ import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
  * @property {string} [folder]  // absent on legacy records; '' means no folder
  * @property {Version} [folderVersion] // independent of title/pin; absent in 1.1.0
  * @property {Progress} progress
+ * @property {number} [words]  // counted when the page was saved from its tab
  * @property {{status: Version, metadata: Version, progress: Version}} versions
  * @property {'local'|'pending'|'synced'|'error'} syncState
  * @property {string|null} syncReason
@@ -315,6 +316,27 @@ export function progressPercent (item) {
     }
 
     return null
+}
+
+export const WORDS_PER_MINUTE = 200
+
+/**
+ * Minutes still to read or watch; null when neither a video length nor a word
+ * count is known.
+ * @param {Item} item
+ * @returns {number|null}
+ */
+export function minutesLeft (item) {
+    const video = item?.progress?.video
+    let minutes
+    if (video && Number.isFinite(video.duration) && video.duration > 0) {
+        minutes = (video.duration - (Number(video.currentTime) || 0)) / 60
+    } else if (Number(item?.words) > 0) {
+        minutes = Number(item.words) * (1 - (progressPercent(item) ?? 0) / 100) / WORDS_PER_MINUTE
+    } else {
+        return null
+    }
+    return Math.max(1, Math.ceil(minutes))
 }
 
 /**

@@ -25,6 +25,7 @@ import { storageLabel, storageState } from '../modules/ui/row.js'
  * @property {ProgressFilter} progress
  * @property {SourceFilter} source
  * @property {DateFilter} date
+ * @property {string} time
  * @property {string|null} folder  // null = any, '' = without a folder
  * @property {SortField} sort
  * @property {SortDirection} dir
@@ -91,6 +92,7 @@ export function createState () {
         progress: 'all',
         source:   'all',
         date:     'all',
+        time:     'all',
         folder:   null,
         sort:     'createdAt',
         dir:      'desc',
@@ -156,6 +158,7 @@ export function isFiltered (state) {
         state.progress !== 'all' ||
         state.source !== 'all' ||
         state.date !== 'all' ||
+        state.time !== 'all' ||
         state.folder !== null
 }
 
@@ -172,6 +175,7 @@ export function resetFilters (state) {
         progress: 'all',
         source:   'all',
         date:     'all',
+        time:     'all',
         folder:   null,
     }
 }
@@ -196,7 +200,7 @@ export function withSort (state, field) {
  * @param {ViewState} state
  * @param {{offset?: number, limit?: number}} [page]
  * @returns {{section: Section, query: string, type: TypeFilter,
- *            progress: ProgressFilter, source: SourceFilter, date: DateFilter,
+ *            progress: ProgressFilter, source: SourceFilter, date: DateFilter, time: string,
  *            folder: string|null, sort: SortField, dir: SortDirection,
  *            offset: number, limit: number}}
  */
@@ -208,6 +212,7 @@ export function toQuery (state, { offset = 0, limit = PAGE_SIZE } = {}) {
         progress: state.progress,
         source:   state.source,
         date:     state.date,
+        time:     state.time,
         folder:   state.folder,
         sort:     state.sort,
         dir:      state.dir,

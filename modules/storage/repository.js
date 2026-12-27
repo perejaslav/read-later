@@ -192,7 +192,7 @@ function mergeSave (existing, fresh, { now, deviceId, title, progress, tombstone
 }
 
 /**
- * @param {{url: string, title?: string, progress?: any, now?: number, deviceId?: string}} input
+ * @param {{url: string, title?: string, words?: number, progress?: any, now?: number, deviceId?: string}} input
  * @param {{withProgress: boolean}} options
  * @returns {Promise<{ok: true, item: Item, created: boolean, undo?: StoredUndoEntry}|Failure>}
  */
@@ -240,6 +240,7 @@ async function saveRecord (input, { withProgress }) {
         }
 
         if (undo) await trimUndo(ctx, now)
+        if (Number.isInteger(input.words) && input.words > 0) item = { ...item, words: input.words }
         await items.put(item)
         await enqueue(ctx, { kind: 'upsert', id: item.id, now })
         return undo
@@ -250,7 +251,7 @@ async function saveRecord (input, { withProgress }) {
 
 /**
  * Save the page the user is reading, with the position they reached.
- * @param {{url: string, title?: string, progress?: any, now?: number, deviceId?: string}} input
+ * @param {{url: string, title?: string, words?: number, progress?: any, now?: number, deviceId?: string}} input
  * @returns {Promise<{ok: true, item: Item, created: boolean, undo?: StoredUndoEntry}|Failure>}
  */
 export async function savePage (input) {

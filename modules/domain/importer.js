@@ -161,6 +161,7 @@ export function exportableItem (item) {
         statusChangedAt: finite(item.statusChangedAt),
         pinned: item.pinned === true,
         ...(item.titleEdited === true ? { titleEdited: true } : {}),
+        ...(finite(item.words) > 0 ? { words: Math.round(finite(item.words)) } : {}),
         // Omitted when the source has no folder at all: an old v1 file must not
         // turn "unknown" into "no folder" during a merge.
         ...(typeof item.folder === 'string' ? { folder: normalizeFolder(item.folder) } : {}),
@@ -400,6 +401,7 @@ export function mergeRecords (local, incoming) {
         url: metadataNewer ? incoming.url : local.url,
         title: metadataNewer ? incoming.title : local.title,
         titleEdited: metadataNewer ? incoming.titleEdited : local.titleEdited,
+        words: local.words ?? incoming.words,
         domain: metadataNewer ? incoming.domain : local.domain,
         pinned: metadataNewer ? incoming.pinned : local.pinned,
         localOnly: metadataNewer ? incoming.localOnly : local.localOnly,

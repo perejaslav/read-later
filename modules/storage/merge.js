@@ -90,6 +90,7 @@ export function mergeItem (local, remote) {
     }
 
     merged.versions = versions
+    if (!merged.words && remote.words) merged.words = remote.words
     if (remoteWon || compareFolder(remote, local) > 0) merged.updatedAt = Math.max(local.updatedAt, remote.updatedAt)
     return { ...merged, ...mergedFolder(local, remote) }
 }

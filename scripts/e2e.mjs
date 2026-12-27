@@ -669,8 +669,8 @@ try {
     const savedItem = savedPage.data?.item
     record('saving the open page keeps title, URL and scroll position (R07, R09, R55.2, A01)',
         savedPage.ok === true && savedItem.title.includes('long local article') &&
-        savedItem.url === articleUrl && Math.abs((savedItem.progress?.scroll?.ratio ?? 0) - savedRatio) < 0.05,
-        `ratio ${savedItem.progress?.scroll?.ratio?.toFixed(3)} vs ${savedRatio.toFixed(3)}`)
+        savedItem.url === articleUrl && Math.abs((savedItem.progress?.scroll?.ratio ?? 0) - savedRatio) < 0.05 && savedItem.words > 1000,
+        `ratio ${savedItem.progress?.scroll?.ratio?.toFixed(3)} vs ${savedRatio.toFixed(3)}, words ${savedItem.words}`)
 
     const repeatSave = await rpc(progressPage, 'item:save-page', { tabId })
     const pageCount = await rpc(progressPage, 'list:query', { section: 'all', query: 'long local article', limit: 50 })

@@ -1,12 +1,12 @@
 // @ts-check
 
-import { STATUS, DAY_MS, FINISHED_PERCENT, itemFolder, progressPercent } from './item.js'
+import { STATUS, DAY_MS, FINISHED_PERCENT, itemFolder, minutesLeft, progressPercent } from './item.js'
 
 /**
  * Search, filtering, sorting and counters for the popup and the archive page.
  *
  * @typedef {'all'|'inbox'|'archived'|'trashed'} Section
- * @typedef {'all'|'unread'|'in-progress'|'finished'|'video'|'pinned'} Filter
+ * @typedef {'all'|'unread'|'in-progress'|'finished'|'video'|'pinned'|'short'} Filter
  * @typedef {'all'|'video'|'article'} ItemType
  * @typedef {'all'|'local'|'pending'|'synced'|'error'} Source
  * @typedef {'all'|'today'|'week'|'month'|'year'} DateWindow
@@ -19,6 +19,7 @@ import { STATUS, DAY_MS, FINISHED_PERCENT, itemFolder, progressPercent } from '.
  * @property {'all'|'unread'|'in-progress'|'finished'} [progress]
  * @property {Source} [source]
  * @property {DateWindow} [date]
+ * @property {'all'|'5'|'15'|'long'} [time]  // minutes left
  * @property {string|null} [folder]  // null/undefined = any, '' = no folder
  * @property {number} [now]
  * @typedef {'createdAt'|'lastOpenedAt'|'title'|'progress'} SortField
@@ -82,17 +83,26 @@ export function matchesQuery (item, search) {
     return false
 }
 
+/** An unknown length matches no time filter. @param {Item} item @param {string} time */
+function matchesTime (item, time) {
+    const minutes = minutesLeft(item)
+    if (minutes === null) return false
+    return time === 'long' ? minutes > 15 : minutes <= Number(time)
+}
+
 /**
  * @param {Item} item
  * @param {Query} query
  * @returns {boolean}
  */
 function matchesFilters (item, query) {
-    const { filter = 'all', type = 'all', progress = 'all', source = 'all', date = 'all', folder, now = Date.now() } = query
+    const { time = 'all', filter = 'all', type = 'all', progress = 'all', source = 'all', date = 'all', folder, now = Date.now() } = query
 
     if (typeof folder === 'string' && itemFolder(item) !== folder) return false
     if (filter === 'video' && itemType(item) !== 'video') return false
     if (filter === 'pinned' && !item.pinned) return false
+    if (filter === 'short' && !matchesTime(item, '5')) return false
+    if (time !== 'all' && !matchesTime(item, time)) return false
     if (filter === 'unread' && progressState(item) !== 'unread') return false
     if (filter === 'in-progress' && progressState(item) !== 'in-progress') return false
     if (filter === 'finished' && progressState(item) !== 'finished') return false

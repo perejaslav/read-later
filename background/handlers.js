@@ -111,6 +111,7 @@ export async function savePageFromTab ({ tabId } = {}) {
     const result = await repository.savePage({
         url: captured.info.url,
         title: captured.info.title,
+        words: captured.info.words,
         progress,
         deviceId: await getDeviceId(),
     })
@@ -311,6 +312,7 @@ async function listQuery (payload) {
         progress: query.progress,
         source: query.source,
         date: query.date,
+        time: query.time,
         folder: typeof query.folder === 'string' ? query.folder : undefined,
         sort: query.sort,
         dir: query.dir,

@@ -57,9 +57,13 @@ function readPageInfo () {
         }
     }
 
+    // The article if the page marks one up; menus and footers would pad the count.
+    const text = /** @type {HTMLElement|null} */ (doc.querySelector('article, main') || doc.body)?.innerText || ''
+
     return {
         url: location.href,
         title: doc.title,
+        words: text.split(/\s+/).filter(Boolean).length,
         scroll: {
             scrollTop,
             scrollHeight,

@@ -13,7 +13,7 @@ import { showToast as renderToast } from '../modules/ui/toast.js'
  * write, and an error is shown as text while the rows already loaded stay.
  */
 
-const FILTERS = ['all', 'unread', 'in-progress', 'video', 'pinned']
+const FILTERS = ['all', 'unread', 'in-progress', 'short', 'video', 'pinned']
 const PAGE_SIZE = 100
 const VIEW_KEY = 'rl:popup:view'
 const SEARCH_DELAY_MS = 90

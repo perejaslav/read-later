@@ -24,7 +24,7 @@ import {
     selectAll as selectAllIn,
     toggleSelection,
 } from '../modules/ui/bulk.js'
-import { folderNameTooLong, itemFolder, normalizeFolder, progressPercent } from '../modules/domain/item.js'
+import { folderNameTooLong, itemFolder, minutesLeft, normalizeFolder, progressPercent } from '../modules/domain/item.js'
 import {
     PAGE_SIZE,
     archiveRoute,
@@ -103,6 +103,7 @@ const nodes = {
     filterProgress: $('filterProgress'),
     filterSource:  $('filterSource'),
     filterDate:    $('filterDate'),
+    filterTime:    $('filterTime'),
     filterFolder:  /** @type {HTMLSelectElement} */ ($('filterFolder')),
     resetFilters:  $('resetFilters'),
     errorBanner:   $('errorBanner'),
@@ -248,6 +249,7 @@ function bindEvents () {
     bindFilter(nodes.filterProgress, 'progress')
     bindFilter(nodes.filterSource, 'source')
     bindFilter(nodes.filterDate, 'date')
+    bindFilter(nodes.filterTime, 'time')
     document.getElementById('renameFolder')?.addEventListener('click', openFolderRename)
     document.getElementById('deleteFolder')?.addEventListener('click', askFolderDelete)
     nodes.filterFolder.addEventListener('change', () => {
@@ -581,6 +583,8 @@ function createRow (item) {
         title: exactTime(item.createdAt),
     })
     meta.append(saved)
+    const minutes = minutesLeft(item)
+    if (minutes !== null) meta.append(el('span', { class: 'rl-row-date', text: t('row_minutes', { n: minutes }) }))
 
     const percent = progressPercent(item)
     const progress = el('span', {
@@ -1263,6 +1267,7 @@ function syncControls () {
     nodes.filterProgress.value = state.progress
     nodes.filterSource.value = state.source
     nodes.filterDate.value = state.date
+    nodes.filterTime.value = state.time
     nodes.filterFolder.value = folderSelectValue(state.folder)
     for (const id of ['renameFolder', 'deleteFolder']) {
         const button = document.getElementById(id)

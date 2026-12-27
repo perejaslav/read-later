@@ -1,6 +1,6 @@
 // @ts-check
 
-import { itemFolder, progressPercent } from '../domain/item.js'
+import { itemFolder, minutesLeft, progressPercent } from '../domain/item.js'
 import { el } from './dom.js'
 import { faviconUrl, letterUrl } from './favicon.js'
 import { t } from './i18n.js'
@@ -24,6 +24,7 @@ import { t } from './i18n.js'
  * @property {string} savedText
  * @property {string} savedExact
  * @property {string} savedIso
+ * @property {string} minutesText
  * @property {string} progressText
  * @property {number|null} progressValue
  * @property {string} progressLabel
@@ -125,6 +126,7 @@ export function rowModel (item, { now = Date.now(), translate = t } = {}) {
         savedText: relativeTime(createdAt, now, translate),
         savedExact: exactTime(createdAt),
         savedIso: Number.isFinite(createdAt) ? new Date(createdAt).toISOString() : '',
+        minutesText: minutesLeft(item) === null ? '' : translate('row_minutes', { n: minutesLeft(item) }),
         progressText: formatProgress(percent),
         progressValue: value,
         progressLabel: percent === null
@@ -258,6 +260,7 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction, ch
             title: model.savedExact,
             attrs: { datetime: model.savedIso },
         }, []),
+        ...(model.minutesText ? [el('span', { class: 'rl-row-date', text: model.minutesText }, [])] : []),
         el('span', {
             class: `rl-row-storage rl-row-storage--${model.storageState}`,
             text: model.storageText,

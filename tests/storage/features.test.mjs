@@ -86,3 +86,15 @@ describe('rename', () => {
         expect(unpackItem(packed.key, packed.value)).toMatchObject({ title: 'Mine', titleEdited: true })
     })
 })
+
+describe('reading time', () => {
+    test('filters by minutes left; a record of unknown length never matches', async () => {
+        await repository.savePage({ url: URL + '/short', words: 900 })
+        await repository.savePage({ url: URL + '/long', words: 4000 })
+        await repository.saveLink({ url: URL + '/unknown' })
+        const urls = async query => (/** @type {any} */ (await repository.listItems(query))).items.map(item => item.url)
+
+        expect(await urls({ filter: 'short' })).toEqual([URL + '/short'])
+        expect(await urls({ time: 'long' })).toEqual([URL + '/long'])
+    })
+})

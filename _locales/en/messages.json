@@ -23,7 +23,7 @@
         "message": "All"
     },
     "popup_filter_unread": {
-        "message": "Unread"
+        "message": "New"
     },
     "popup_filter_in_progress": {
         "message": "In progress"
@@ -258,6 +258,12 @@
     "folder_delete_confirm": { "message": "Records of this folder in the queue, archive and trash stay, without a folder." },
     "options_auto_backup": { "message": "Weekly backup" },
     "options_auto_backup_hint": { "message": "A JSON file in the “Read Later” folder of your downloads; the browser asks for the permission once" },
+    "popup_filter_short": { "message": "≤ 5 min" },
+    "row_minutes": { "message": "≈ {n} min" },
+    "archive_filter_time": { "message": "Reading time" },
+    "archive_filter_time_5": { "message": "Up to 5 min" },
+    "archive_filter_time_15": { "message": "Up to 15 min" },
+    "archive_filter_time_long": { "message": "Over 15 min" },
     "archive_sort_label": {
         "message": "Sort by"
     },

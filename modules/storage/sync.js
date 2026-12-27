@@ -178,6 +178,7 @@ export function packItem (item) {
         sc: item.statusChangedAt,
         p: item.pinned ? 1 : 0,
         ...(item.titleEdited ? { te: 1 } : {}),
+        ...(item.words ? { w: item.words } : {}),
         // Unknown legacy folder is omitted; explicit empty is a real value.
         ...(typeof item.folder === 'string' ? { fd: item.folder, fv: packVersion(folderVersion(item)) } : {}),
         pr: packProgress(item),
@@ -244,6 +245,7 @@ export function unpackItem (key, value) {
         statusChangedAt: Number.isFinite(raw.sc) ? raw.sc : 0,
         pinned: raw.p === 1,
         ...(raw.te === 1 ? { titleEdited: true } : {}),
+        ...(Number.isInteger(raw.w) && raw.w > 0 ? { words: raw.w } : {}),
         progress: {
             scroll: scroll
                 ? {

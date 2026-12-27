@@ -23,7 +23,7 @@
         "message": "Все"
     },
     "popup_filter_unread": {
-        "message": "Непрочитанные"
+        "message": "Новые"
     },
     "popup_filter_in_progress": {
         "message": "В процессе"
@@ -258,6 +258,12 @@
     "folder_delete_confirm": { "message": "Записи этой папки в очереди, архиве и корзине останутся без папки." },
     "options_auto_backup": { "message": "Копия раз в неделю" },
     "options_auto_backup_hint": { "message": "Файл JSON в папке «Read Later» внутри загрузок; браузер один раз спросит разрешение" },
+    "popup_filter_short": { "message": "≤ 5 мин" },
+    "row_minutes": { "message": "≈ {n} мин" },
+    "archive_filter_time": { "message": "Время" },
+    "archive_filter_time_5": { "message": "До 5 мин" },
+    "archive_filter_time_15": { "message": "До 15 мин" },
+    "archive_filter_time_long": { "message": "Дольше 15 мин" },
     "archive_sort_label": {
         "message": "Сортировка"
     },

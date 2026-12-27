@@ -73,7 +73,7 @@ describe('t', () => {
     test('loads the chosen language and translates a key', async () => {
         await initI18n({ lang: 'ru', ...remote({ en, ru }) })
         expect(t('ext_name')).toBe('Read Later')
-        expect(t('popup_filter_unread')).toBe('Непрочитанные')
+        expect(t('popup_filter_unread')).toBe('Новые')
         expect(t('error_credentials')).toContain('логин')
     })
 
