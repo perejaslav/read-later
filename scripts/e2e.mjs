@@ -340,7 +340,9 @@ try {
     const otherIds = await popup.locator('#list .rl-row').evaluateAll((rows, target) =>
         rows.map(row => row.dataset.id).filter(recordId => recordId !== target).slice(0, 2), folderTarget)
     const pagesBeforeMove = context.pages().length
+    const bulkHiddenBefore = await popup.locator('#bulk-toolbar').isHidden()
     for (const other of otherIds) await popup.locator(`[data-id="${other}"] .rl-row-check`).check()
+    const bulkShownAfter = await popup.locator('#bulk-toolbar').isVisible()
     await popup.click('#bulk-folder')
     await popup.selectOption('#folder-destination', 'f:' + folderName)
     await popup.click('#folder-save')
@@ -349,9 +351,10 @@ try {
     await waitForRows(popup, 3)
     const bulkMoved = await rpc(extensionPage, 'list:query', { folder: folderName, limit: 50 })
     record('popup bulk move uses checked records, not hover, without opening tabs',
-        bulkMoved.data.items.length === 3 && otherIds.every(recordId => bulkMoved.data.items.some(item => item.id === recordId)) &&
+        bulkHiddenBefore && bulkShownAfter && bulkMoved.data.items.length === 3 && otherIds.every(recordId => bulkMoved.data.items.some(item => item.id === recordId)) &&
         context.pages().length === pagesBeforeMove)
     // Select all visible and check the count; leave the original folder fixture.
+    await popup.locator('.rl-row-check').first().check()
     await popup.check('#select-all')
     record('popup select all visible and folder counts',
         await popup.locator('.rl-row-check:checked').count() === 3 &&
@@ -580,13 +583,12 @@ try {
     await popup.waitForSelector('#list .rl-row')
     await capture(popup, 'popup-dark')
 
-    await archive.reload()
-    await archive.waitForSelector('#listRows')
-    await archive.waitForTimeout(500)
-    await archive.evaluate(() => document.documentElement.dataset.theme = 'light')
-    await capture(archive, 'archive-light')
-    await archive.evaluate(() => document.documentElement.dataset.theme = 'dark')
-    await capture(archive, 'archive-dark')
+    for (const theme of ['light', 'dark']) {
+        await options.check(`input[name="theme"][value="${theme}"]`)
+        await archive.reload()
+        await archive.waitForSelector('#listRows .rl-row-title')
+        await capture(archive, `archive-${theme}`)
+    }
     const shotNames = ['popup-light', 'popup-dark', 'archive-light', 'archive-dark', 'options-light', 'options-dark']
     const shotsOk = shotNames.every(name => existsSync(join(screenshots, `${name}.png`)))
     record('six screenshots saved to docs/screenshots (R75)', shotsOk, shotNames.join(', '))

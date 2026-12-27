@@ -257,6 +257,7 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction, ch
         el('span', {
             class: `rl-row-storage rl-row-storage--${model.storageState}`,
             text: model.storageText,
+            title: model.storageText,
         }, []),
     ])
 
@@ -304,10 +305,15 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction, ch
     ])
 
     const folder = actionButton('folder', translate('popup_move_heading'), handleAction)
-    folder.classList.add('rl-row-folder-button')
-    folder.appendChild(el('span', { class: 'rl-row-folder', text: model.folder || translate('popup_move_to_folder') }, []))
     folder.title = model.folder ? `${translate('popup_move_heading')}: ${model.folder}` : translate('popup_move_heading')
     folder.setAttribute('aria-label', folder.title)
+    // A named folder is a labelled chip; without one the button is just another icon.
+    if (model.folder) {
+        folder.classList.add('rl-row-folder-button')
+        folder.appendChild(el('span', { class: 'rl-row-folder', text: model.folder }, []))
+    } else {
+        actions.prepend(folder)
+    }
 
     return el('li', {
         class: 'rl-row',
@@ -316,7 +322,7 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction, ch
         title: model.title,
         dataset: { id: model.id, pinned: model.pinned ? 'true' : 'false' },
         attrs: { 'aria-selected': 'false', 'aria-label': `${model.title}. ${model.domain}. ${model.savedText}` },
-    }, [body, el('div', { class: 'rl-row-controls' }, [folder, actions])])
+    }, [body, el('div', { class: 'rl-row-controls' }, model.folder ? [folder, actions] : [actions])])
 }
 
 /**

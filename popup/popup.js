@@ -60,6 +60,7 @@ const elements = {
     folderForm: /** @type {HTMLFormElement} */ (byId('folder-form')),
     folderCancel: /** @type {HTMLButtonElement} */ (byId('folder-cancel')),
     selectAll: /** @type {HTMLInputElement} */ (byId('select-all')),
+    bulkToolbar: byId('bulk-toolbar'),
     selectionCount: byId('selection-count'),
     bulkFolder: /** @type {HTMLButtonElement} */ (byId('bulk-folder')),
     folderInput: /** @type {HTMLInputElement} */ (byId('folder-input')),
@@ -415,6 +416,9 @@ function makeOption (label, value) {
 
 function renderSelection () {
     const count = checkedIds.size
+    // Unchecking the last record hides the bar; the focus must not go with it.
+    if (count === 0 && elements.bulkToolbar.contains(document.activeElement)) elements.list.focus()
+    elements.bulkToolbar.hidden = count === 0
     elements.selectionCount.textContent = t('popup_selected_count', { n: count })
     elements.selectAll.checked = count > 0 && count === state.items.length
     elements.selectAll.indeterminate = count > 0 && count < state.items.length

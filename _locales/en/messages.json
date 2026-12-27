@@ -250,6 +250,9 @@
     "archive_filter_date_year": {
         "message": "Last year"
     },
+    "archive_sort_label": {
+        "message": "Sort by"
+    },
     "archive_sort_created": {
         "message": "Date added"
     },
@@ -794,7 +797,6 @@
     "popup_select_visible": { "message": "Select visible" },
     "popup_select_item": { "message": "Select: {title}" },
     "popup_selected_count": { "message": "Selected: {n}" },
-    "popup_move_to_folder": { "message": "Move to folder" },
     "popup_new_folder": { "message": "+ New folder" },
     "popup_choose_folder": { "message": "Choose a folder" },
     "popup_folder_required": { "message": "Enter a folder name." },

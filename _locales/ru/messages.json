@@ -250,6 +250,9 @@
     "archive_filter_date_year": {
         "message": "За год"
     },
+    "archive_sort_label": {
+        "message": "Сортировка"
+    },
     "archive_sort_created": {
         "message": "Дата добавления"
     },
@@ -794,7 +797,6 @@
     "popup_select_visible": { "message": "Выбрать видимые" },
     "popup_select_item": { "message": "Выбрать: {title}" },
     "popup_selected_count": { "message": "Выбрано: {n}" },
-    "popup_move_to_folder": { "message": "В папку" },
     "popup_new_folder": { "message": "+ Новая папка" },
     "popup_choose_folder": { "message": "Выберите папку" },
     "popup_folder_required": { "message": "Введите название папки." },

@@ -22,6 +22,11 @@
             <input id="search" class="rl-search-input" type="search" autocomplete="off" spellcheck="false"
                 data-i18n-placeholder="popup_search_placeholder"
                 data-i18n-aria-label="popup_search_placeholder" placeholder="Search the queue">
+            <label class="rl-visually-hidden" for="folder-filter" data-i18n="popup_folders">Folders</label>
+            <select id="folder-filter" class="rl-folder-select">
+                <option value="__all__" data-i18n="archive_filter_folder_all">All folders</option>
+                <option value="__none__" data-i18n="archive_filter_folder_none">Without a folder</option>
+            </select>
         </div>
     </header>
 
@@ -36,19 +41,6 @@
             data-i18n="popup_filter_video" data-i18n-aria-label="popup_filter_video">Video</button>
         <button class="rl-filter" type="button" data-filter="pinned" aria-pressed="false"
             data-i18n="popup_filter_pinned" data-i18n-aria-label="popup_filter_pinned">Pinned</button>
-    </div>
-
-    <div class="rl-folder-toolbar">
-        <label for="folder-filter" data-i18n="popup_folders">Folders</label>
-        <select id="folder-filter" class="rl-folder-select">
-            <option value="__all__" data-i18n="archive_filter_folder_all">All folders</option>
-            <option value="__none__" data-i18n="archive_filter_folder_none">Without a folder</option>
-        </select>
-    </div>
-    <div class="rl-bulk-toolbar">
-        <label class="rl-select-all"><input id="select-all" type="checkbox"><span data-i18n="popup_select_visible">Select visible</span></label>
-        <span id="selection-count" role="status" aria-live="polite"></span>
-        <button id="bulk-folder" class="rl-button" type="button" disabled data-i18n="archive_bulk_folder">Move to folder</button>
     </div>
 
     <div id="error" class="rl-error" role="alert" hidden>
@@ -71,6 +63,12 @@
 
         <button id="load-more" class="rl-more" type="button" hidden data-i18n="common_more">More</button>
     </main>
+
+    <div id="bulk-toolbar" class="rl-bulk-toolbar" hidden>
+        <label class="rl-select-all"><input id="select-all" type="checkbox"><span data-i18n="popup_select_visible">Select visible</span></label>
+        <span id="selection-count" role="status" aria-live="polite"></span>
+        <button id="bulk-folder" class="rl-button" type="button" disabled data-i18n="archive_bulk_folder">Move to folder</button>
+    </div>
 
     <div id="toast-region" class="rl-toast-region"></div>
 

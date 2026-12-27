@@ -61,6 +61,12 @@
     accent-color: var(--rl-accent);
 }
 
+/* Chrome gives extension pages `body { font-size: 75% }`, which shrank every
+   text without its own size below the hints under it. */
+body {
+    font-size: var(--rl-font-size);
+}
+
 :root[data-theme="dark"] {
     color-scheme: dark;
 
