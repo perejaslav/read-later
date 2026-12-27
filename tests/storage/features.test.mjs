@@ -33,6 +33,20 @@ describe('address bar search', () => {
     })
 })
 
+describe('folders', () => {
+    test('renaming onto an existing name merges, and an empty name removes it', async () => {
+        for (const [path, folder] of [['/1', 'Old'], ['/2', 'Kept']]) {
+            const saved = /** @type {any} */ (await repository.saveLink({ url: URL + path }))
+            await repository.updateItem(saved.item.id, { folder })
+        }
+
+        expect(await repository.renameFolder('Old', 'Kept')).toEqual({ ok: true, moved: 1 })
+        expect(await repository.listFolders()).toMatchObject({ folders: [{ name: 'Kept', count: 2 }] })
+        await repository.renameFolder('Kept', '')
+        expect(await repository.listFolders()).toMatchObject({ folders: [], unfiled: 2 })
+    })
+})
+
 describe('rename', () => {
     test('a typed title survives saving the page again and travels through Sync', async () => {
         const saved = /** @type {any} */ (await repository.saveLink({ url: URL, title: 'Page title' }))

@@ -21,6 +21,7 @@ import {
     changeFolder,
     compareFolder,
     folderNameTooLong,
+    itemFolder,
     compareVersion,
     isTrashExpired,
     newItem,
@@ -389,6 +390,31 @@ function cleanPatch (patch) {
     }
 
     return clean
+}
+
+/**
+ * Rename a folder in every section. A name already in use merges the two; an
+ * empty one leaves the records without a folder.
+ * @param {string} from
+ * @param {string} to
+ * @param {ClockOptions} [options]
+ * @returns {Promise<{ok: true, moved: number}|Failure>}
+ */
+export async function renameFolder (from, to, { now = Date.now(), deviceId = '' } = {}) {
+    if (!from || folderNameTooLong(to)) return failure('invalid', 'Invalid folder name')
+
+    return attempt(() => withTx([STORE.ITEMS, STORE.OUTBOX], 'readwrite', async ctx => {
+        const items = ctx.store(STORE.ITEMS)
+        let moved = 0
+        for (const item of await items.getAll()) {
+            if (itemFolder(item) !== from) continue
+            const next = changeFolder(item, to, { now, deviceId })
+            await items.put(next.localOnly ? next : { ...next, syncState: 'pending', syncReason: null })
+            await enqueue(ctx, { kind: 'upsert', id: item.id, now })
+            moved += 1
+        }
+        return { ok: /** @type {const} */ (true), moved }
+    }))
 }
 
 /**

@@ -253,6 +253,9 @@
     "action_rename": { "message": "Rename" },
     "rename_label": { "message": "Title" },
     "omnibox_hint": { "message": "Search Read Later: Enter opens the first match" },
+    "folder_rename": { "message": "Rename folder" },
+    "folder_delete": { "message": "Delete folder" },
+    "folder_delete_confirm": { "message": "Records of this folder in the queue, archive and trash stay, without a folder." },
     "archive_sort_label": {
         "message": "Sort by"
     },

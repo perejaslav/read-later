@@ -199,6 +199,22 @@ async function updateItem (payload) {
  * @param {any} payload
  * @returns {Promise<any>}
  */
+async function renameFolder (payload) {
+    if (!isObject(payload) || typeof payload.from !== 'string' || typeof payload.to !== 'string') {
+        return failure('invalid', await describeFailure('invalid'))
+    }
+
+    const result = await repository.renameFolder(payload.from, payload.to, { deviceId: await getDeviceId() })
+    if (!result.ok) return fromFailure(result)
+
+    await afterWrite('metadata')
+    return { ok: true, data: { moved: result.moved } }
+}
+
+/**
+ * @param {any} payload
+ * @returns {Promise<any>}
+ */
 async function deleteForever (payload) {
     if (!isObject(payload) || payload.confirm !== true) {
         return failure('confirm-required', await localizedText('archive_delete_forever_confirm'))
@@ -886,6 +902,7 @@ export function createHandlers () {
         [RPC.OPEN]: openItem,
         [RPC.LIST_QUERY]: listQuery,
         [RPC.FOLDERS_LIST]: listFolders,
+        [RPC.FOLDERS_RENAME]: renameFolder,
         [RPC.COUNTS_GET]: counts,
         [RPC.SETTINGS_GET]: readSettings,
         [RPC.SETTINGS_SET]: writeSettings,

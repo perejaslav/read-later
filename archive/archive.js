@@ -248,6 +248,8 @@ function bindEvents () {
     bindFilter(nodes.filterProgress, 'progress')
     bindFilter(nodes.filterSource, 'source')
     bindFilter(nodes.filterDate, 'date')
+    document.getElementById('renameFolder')?.addEventListener('click', openFolderRename)
+    document.getElementById('deleteFolder')?.addEventListener('click', askFolderDelete)
     nodes.filterFolder.addEventListener('change', () => {
         state = { ...state, folder: folderFromSelect(nodes.filterFolder.value) }
         saveSession()
@@ -964,26 +966,66 @@ async function togglePin (id = activeId) {
     }
 }
 
-/** @param {string} id */
-function openRename (id) {
-    const item = findItem(id)
-    if (!item) return
+/**
+ * The one-field dialog. Saving an empty or unchanged value does nothing.
+ * @param {{heading: string, value: string, maxLength: number, save: (value: string) => Promise<void>}} options
+ */
+function askText ({ heading, value, maxLength, save }) {
     const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('titleDialog'))
     const input = /** @type {HTMLInputElement} */ (document.getElementById('titleInput'))
-    input.value = item.title
+    const title = /** @type {HTMLElement} */ (dialog.querySelector('h2'))
+    title.textContent = heading
+    input.maxLength = maxLength
+    input.value = value
     dialog.returnValue = ''
     dialog.onclose = async () => {
-        const title = input.value.trim()
-        if (dialog.returnValue !== 'save' || !title || title === item.title) return
+        const next = input.value.trim()
+        if (dialog.returnValue !== 'save' || !next || next === value) return
         try {
-            await rpc('item:update', { id, patch: { title } })
-            await reload({ keepScroll: true })
+            await save(next)
         } catch (error) {
             showError(error)
         }
     }
     dialog.showModal()
     input.select()
+}
+
+/** @param {string} id */
+function openRename (id) {
+    const item = findItem(id)
+    if (!item) return
+    askText({
+        heading: t('action_rename'),
+        value: item.title,
+        maxLength: 500,
+        save: async title => {
+            await rpc('item:update', { id, patch: { title } })
+            await reload({ keepScroll: true })
+        },
+    })
+}
+
+/** @param {string} from @param {string} to */
+async function moveFolder (from, to) {
+    await rpc('folders:rename', { from, to })
+    state = { ...state, folder: to === '' ? null : normalizeFolder(to) }
+    saveSession()
+    syncControls()
+    await reload()
+}
+
+function openFolderRename () {
+    const from = state.folder
+    if (!from) return
+    askText({ heading: t('folder_rename'), value: from, maxLength: 64, save: to => moveFolder(from, to) })
+}
+
+function askFolderDelete () {
+    const from = state.folder
+    if (!from) return
+    confirmAction = () => moveFolder(from, '').catch(showError)
+    openConfirm(`${t('folder_delete')}: ${from}`, t('folder_delete_confirm'))
 }
 
 /**
@@ -1222,6 +1264,10 @@ function syncControls () {
     nodes.filterSource.value = state.source
     nodes.filterDate.value = state.date
     nodes.filterFolder.value = folderSelectValue(state.folder)
+    for (const id of ['renameFolder', 'deleteFolder']) {
+        const button = document.getElementById(id)
+        if (button) button.hidden = !state.folder
+    }
 
     if (document.activeElement !== nodes.search) nodes.search.value = state.search
 

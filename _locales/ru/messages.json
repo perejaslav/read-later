@@ -253,6 +253,9 @@
     "action_rename": { "message": "Переименовать" },
     "rename_label": { "message": "Название" },
     "omnibox_hint": { "message": "Поиск в Read Later: Enter открывает первое совпадение" },
+    "folder_rename": { "message": "Переименовать папку" },
+    "folder_delete": { "message": "Удалить папку" },
+    "folder_delete_confirm": { "message": "Записи этой папки в очереди, архиве и корзине останутся без папки." },
     "archive_sort_label": {
         "message": "Сортировка"
     },
