@@ -257,7 +257,7 @@ async function markOpened (id, now) {
  * @param {any} payload
  * @returns {Promise<any>}
  */
-async function openItem (payload) {
+export async function openItem (payload) {
     if (!isObject(payload) || typeof payload.id !== 'string') {
         return failure('invalid', await describeFailure('invalid'))
     }

@@ -252,6 +252,7 @@
     },
     "action_rename": { "message": "Rename" },
     "rename_label": { "message": "Title" },
+    "omnibox_hint": { "message": "Search Read Later: Enter opens the first match" },
     "archive_sort_label": {
         "message": "Sort by"
     },

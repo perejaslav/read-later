@@ -15,6 +15,7 @@ import { handleCommand } from './commands.js'
 import { createHandlers } from './handlers.js'
 import { registerLifecycle } from './lifecycle.js'
 import { handleMenuClick } from './menus.js'
+import { registerOmnibox } from './omnibox.js'
 import { progressHandlers } from './progress.js'
 import { handleMessage, registerHandlers } from './rpc.js'
 import './sync.js'
@@ -22,6 +23,7 @@ import './sync.js'
 registerHandlers(createHandlers())
 registerHandlers(progressHandlers())
 registerLifecycle()
+registerOmnibox()
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || typeof message !== 'object' || typeof message.type !== 'string') {

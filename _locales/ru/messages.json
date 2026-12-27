@@ -252,6 +252,7 @@
     },
     "action_rename": { "message": "Переименовать" },
     "rename_label": { "message": "Название" },
+    "omnibox_hint": { "message": "Поиск в Read Later: Enter открывает первое совпадение" },
     "archive_sort_label": {
         "message": "Сортировка"
     },

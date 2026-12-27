@@ -8,6 +8,7 @@ globalThis.IDBKeyRange ??= /** @type {typeof globalThis.IDBKeyRange} */ (/** @ty
 
 const { DB_NAME, closeDb } = await import('../../modules/storage/db.js')
 const repository = await import('../../modules/storage/repository.js')
+const { suggest } = await import('../../background/omnibox.js')
 const { packItem, unpackItem } = await import('../../modules/storage/sync.js')
 
 const URL = 'https://example.com/a'
@@ -17,6 +18,18 @@ beforeEach(async () => {
     await new Promise(resolve => {
         const request = indexedDB.deleteDatabase(DB_NAME)
         request.onsuccess = request.onerror = request.onblocked = () => resolve(undefined)
+    })
+})
+
+describe('address bar search', () => {
+    test('suggests saved pages with escaped text and leaves out the trash', async () => {
+        await repository.saveLink({ url: URL, title: 'Rust <& Go>' })
+        const binned = /** @type {any} */ (await repository.saveLink({ url: URL + '/b', title: 'Rust binned' }))
+        await repository.setStatus(binned.item.id, 'trashed')
+
+        expect(await suggest('rust')).toEqual([
+            { content: URL, description: 'Rust &#60;&#38; Go&#62; <dim>example.com</dim>' },
+        ])
     })
 })
 
