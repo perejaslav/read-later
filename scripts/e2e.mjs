@@ -228,7 +228,7 @@ try {
         document.querySelectorAll('#list .rl-row').length > 0, null, { timeout: 8000 })
 
     const version = await worker.evaluate(() => chrome.runtime.getManifest().version)
-    record('extension loads from dist/ (R01, A14)', version === '1.1.2', `manifest ${version}, id ${id}`)
+    record('extension loads from dist/ (R01, A14)', version === '1.1.3', `manifest ${version}, id ${id}`)
 
     const emptyState = await extensionPage.evaluate(() => ({
         title: document.querySelector('#empty-title')?.textContent ?? '',

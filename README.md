@@ -11,7 +11,7 @@
 Расширение — форк `chrome-read-later` 9.3.0 (Will B Chang, AGPL-3.0). Происхождение
 и список изменений записаны в [`NOTICE.md`](NOTICE.md), лицензия — в [`LICENSE`](LICENSE).
 
-**[Скачать Read Later 1.1.2 (ZIP)](https://github.com/perejaslav/read-later/releases/download/v1.1.2/read-later-1.1.2.zip)** · [Последний релиз](https://github.com/perejaslav/read-later/releases/latest) · [История изменений](CHANGELOG.md)
+**[Скачать Read Later 1.1.3 (ZIP)](https://github.com/perejaslav/read-later/releases/download/v1.1.3/read-later-1.1.3.zip)** · [Последний релиз](https://github.com/perejaslav/read-later/releases/latest) · [История изменений](CHANGELOG.md)
 
 ## Возможности
 
@@ -64,7 +64,7 @@
 расширения (или пересоберите существующую `dist/`) и нажмите **Обновить** на
 странице расширений. Не удаляйте расширение: при обновлении на месте с тем же ID
 данные IndexedDB и `chrome.storage.local` сохраняются. При использовании Sync
-обновите все клиенты до 1.1.2 и проверьте доставку тестовой записи между ними.
+обновите все клиенты до 1.1.3 и проверьте доставку тестовой записи между ними.
 Реальная доставка через аккаунт браузера не проверялась; межбраузерная
 синхронизация не гарантируется.
 
@@ -228,7 +228,7 @@ content script; отзыв разрешения немедленно остан�
 bun install --frozen-lockfile
 bun run check   # tsc --noEmit + eslint + bun test
 bun run build   # dist/
-bun run zip     # read-later-1.1.2.zip + SHA-256
+bun run zip     # read-later-1.1.3.zip + SHA-256
 bun run e2e     # Playwright на Chromium, временный профиль
 bun run perf    # замеры P95 на 1000 записях
 ```
@@ -236,7 +236,7 @@ bun run perf    # замеры P95 на 1000 записях
 Для E2E предварительно выполните `bunx playwright install chromium`.
 
 Отчёт тестов, версии, список непроверенного и известные дефекты — в
-[`docs/TEST-REPORT-1.1.2.md`](docs/TEST-REPORT-1.1.2.md).
+[`docs/TEST-REPORT-1.1.3.md`](docs/TEST-REPORT-1.1.3.md).
 Исторический отчёт 1.0.0 — [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
 Схема данных и протокол синхронизации —
 в [`docs/architecture.md`](docs/architecture.md). Политика конфиденциальности — в
