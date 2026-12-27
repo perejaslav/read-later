@@ -36,6 +36,7 @@ const FIELD_KINDS = {
     saveAndClose: 'boolean',
     syncEnabled: 'boolean',
     trashDays: 'integer',
+    autoBackup: 'boolean',
     allowedHosts: 'hosts',
 }
 
@@ -100,7 +101,7 @@ function whole (value, fallback, range) {
  *            vimEnabled: boolean, physicalKeys: boolean, trackReading: boolean,
  *            trackVideo: boolean, autoArchive: boolean, autoArchiveThreshold: number,
  *            saveAndClose: boolean, syncEnabled: boolean, trashDays: number,
- *            allowedHosts: string[]}}
+ *            autoBackup: boolean, allowedHosts: string[]}}
  */
 export function controlState (settings = {}) {
     const source = settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {}
@@ -119,6 +120,7 @@ export function controlState (settings = {}) {
         saveAndClose: flag(source.saveAndClose, DEFAULTS.saveAndClose),
         syncEnabled: flag(source.syncEnabled, DEFAULTS.syncEnabled),
         trashDays: whole(source.trashDays, DEFAULTS.trashDays, INTEGER_RANGES.trashDays),
+        autoBackup: flag(source.autoBackup, DEFAULTS.autoBackup),
         allowedHosts: Array.isArray(source.allowedHosts)
             ? source.allowedHosts.filter(host => typeof host === 'string')
             : [],

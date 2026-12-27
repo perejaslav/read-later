@@ -14,6 +14,7 @@ import {
 } from '../modules/domain/importer.js'
 import { buildCsv, csvFilename } from '../modules/export/csv.js'
 import { buildBookmarksHtml, htmlFilename, parseBookmarksHtml } from '../modules/export/html.js'
+import { backupIfDue } from './backup.js'
 import { refreshBadge } from './badge.js'
 import { broadcastChanged } from './events.js'
 import { describeFailure, localizedText } from './messages.js'
@@ -433,6 +434,8 @@ async function writeSettings (payload) {
     // Whatever arrived while sync was off was ignored; take it now.
     if (payload.patch.syncEnabled === true) await reconcile()
     if (!result.ok) return fromFailure(result)
+    // Turning the weekly copy on makes the first one right away.
+    if (payload.patch.autoBackup === true) await backupIfDue({ force: true })
     return { ok: true, data: { settings: result.settings } }
 }
 

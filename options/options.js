@@ -261,7 +261,26 @@ function onControlChange (event) {
     else if (field === 'trashDays' || field === 'autoArchiveThreshold') value = Number(control.value)
     else value = control.value
 
+    if (field === 'autoBackup' && value === true) {
+        void enableBackup()
+        return
+    }
     void saveSetting(field, value)
+}
+
+/** `permissions.request` must be the first await, or the click no longer counts. */
+async function enableBackup () {
+    let granted = false
+    try {
+        granted = await chrome.permissions.request({ permissions: ['downloads'] })
+    } catch {
+        granted = false
+    }
+    if (granted) await saveSetting('autoBackup', true)
+    else {
+        showStatus(t('options_sites_permission_denied'))
+        renderControls()
+    }
 }
 
 /**

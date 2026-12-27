@@ -256,6 +256,8 @@
     "folder_rename": { "message": "Rename folder" },
     "folder_delete": { "message": "Delete folder" },
     "folder_delete_confirm": { "message": "Records of this folder in the queue, archive and trash stay, without a folder." },
+    "options_auto_backup": { "message": "Weekly backup" },
+    "options_auto_backup_hint": { "message": "A JSON file in the “Read Later” folder of your downloads; the browser asks for the permission once" },
     "archive_sort_label": {
         "message": "Sort by"
     },

@@ -8,6 +8,7 @@ globalThis.IDBKeyRange ??= /** @type {typeof globalThis.IDBKeyRange} */ (/** @ty
 
 const { DB_NAME, closeDb } = await import('../../modules/storage/db.js')
 const repository = await import('../../modules/storage/repository.js')
+const { backupIfDue } = await import('../../background/backup.js')
 const { suggest } = await import('../../background/omnibox.js')
 const { packItem, unpackItem } = await import('../../modules/storage/sync.js')
 
@@ -30,6 +31,32 @@ describe('address bar search', () => {
         expect(await suggest('rust')).toEqual([
             { content: URL, description: 'Rust &#60;&#38; Go&#62; <dim>example.com</dim>' },
         ])
+    })
+})
+
+describe('weekly backup', () => {
+    test('writes a file when a week has passed, and not sooner', async () => {
+        const real = globalThis.chrome
+        const stored = { 'rl:settings': { autoBackup: true } }
+        const files = /** @type {any[]} */ ([])
+        globalThis.chrome = /** @type {any} */ ({
+            storage: { local: {
+                get: async key => ({ [key]: stored[key] }),
+                set: async values => Object.assign(stored, values),
+            } },
+            downloads: { download: async file => files.push(file) },
+        })
+        try {
+            await repository.saveLink({ url: URL, title: 'Kept' })
+            const day = 24 * 60 * 60 * 1000
+
+            expect(await backupIfDue({ now: 100 * day })).toBe(true)
+            expect(await backupIfDue({ now: 106 * day })).toBe(false)
+            expect(await backupIfDue({ now: 107 * day })).toBe(true)
+            expect(decodeURIComponent(files[0].url)).toContain('"title":"Kept"')
+        } finally {
+            globalThis.chrome = real
+        }
     })
 })
 

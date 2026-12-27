@@ -43,6 +43,7 @@
         "https://*/*"
     ],
     "optional_permissions": [
+        "downloads",
         "tabs"
     ],
     "commands": {

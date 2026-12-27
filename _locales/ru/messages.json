@@ -256,6 +256,8 @@
     "folder_rename": { "message": "Переименовать папку" },
     "folder_delete": { "message": "Удалить папку" },
     "folder_delete_confirm": { "message": "Записи этой папки в очереди, архиве и корзине останутся без папки." },
+    "options_auto_backup": { "message": "Копия раз в неделю" },
+    "options_auto_backup_hint": { "message": "Файл JSON в папке «Read Later» внутри загрузок; браузер один раз спросит разрешение" },
     "archive_sort_label": {
         "message": "Сортировка"
     },

@@ -3,6 +3,7 @@
 import * as repository from '../modules/storage/repository.js'
 import { getSettings } from '../modules/storage/settings.js'
 import { purgeRemoteTombstones } from '../modules/storage/sync.js'
+import { backupIfDue } from './backup.js'
 import { refreshBadge } from './badge.js'
 import { broadcastChanged } from './events.js'
 
@@ -92,6 +93,7 @@ async function runRetry () {
 export async function handleAlarm (alarm) {
     if (alarm?.name === TRASH_ALARM) {
         await purgeTrash()
+        await backupIfDue()
         return
     }
     if (alarm?.name === RETRY_ALARM) {

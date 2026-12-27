@@ -3,6 +3,7 @@
 import { runMigrations } from '../modules/storage/migration.js'
 import { getDeviceId } from '../modules/storage/settings.js'
 import { ensureAlarms } from './alarms.js'
+import { backupIfDue } from './backup.js'
 import { refreshBadge } from './badge.js'
 import { reportShortcutAvailability } from './commands.js'
 import { broadcastChanged } from './events.js'
@@ -51,6 +52,7 @@ export async function start () {
         reportShortcutAvailability,
         refreshBadge,
         reconcileOnce,
+        backupIfDue,
     ]
 
     for (const step of steps) {

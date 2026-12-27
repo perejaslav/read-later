@@ -27,6 +27,7 @@ const FULL_SETTINGS = {
     saveAndClose: true,
     syncEnabled: false,
     trashDays: 90,
+    autoBackup: true,
     allowedHosts: ['example.com'],
 }
 
@@ -50,6 +51,7 @@ describe('controlState', () => {
             saveAndClose: false,
             syncEnabled: true,
             trashDays: 30,
+            autoBackup: false,
             allowedHosts: [],
         })
     })

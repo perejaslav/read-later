@@ -45,6 +45,7 @@ describe('DEFAULTS', () => {
             saveAndClose: false,
             syncEnabled: true,
             trashDays: 30,
+            autoBackup: false,
             allowedHosts: [],
         })
         expect('compactMode' in DEFAULTS).toBe(false)

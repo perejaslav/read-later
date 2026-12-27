@@ -34,6 +34,7 @@ const OPEN_MODES = ['current', 'new-active', 'background']
  * @property {boolean} saveAndClose
  * @property {boolean} syncEnabled
  * @property {number} trashDays
+ * @property {boolean} autoBackup
  * @property {string[]} allowedHosts
  */
 
@@ -52,6 +53,7 @@ export const DEFAULTS = /** @type {Readonly<Settings>} */ (Object.freeze({
     saveAndClose: false,
     syncEnabled: true,
     trashDays: 30,
+    autoBackup: false,
     allowedHosts: [],
 }))
 
@@ -127,6 +129,7 @@ export function normalizeSettings (raw) {
         saveAndClose: flag(source.saveAndClose, DEFAULTS.saveAndClose),
         syncEnabled: flag(source.syncEnabled, DEFAULTS.syncEnabled),
         trashDays: integer(source.trashDays, DEFAULTS.trashDays, 1, 365),
+        autoBackup: flag(source.autoBackup, DEFAULTS.autoBackup),
         allowedHosts: hosts(source.allowedHosts),
     }
 }
