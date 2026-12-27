@@ -64,7 +64,7 @@
 расширения (или пересоберите существующую `dist/`) и нажмите **Обновить** на
 странице расширений. Не удаляйте расширение: при обновлении на месте с тем же ID
 данные IndexedDB и `chrome.storage.local` сохраняются. При использовании Sync
-обновите все клиенты до 1.2.0 и проверьте доставку тестовой записи между ними.
+обновите все клиенты до 1.2.1 и проверьте доставку тестовой записи между ними.
 Реальная доставка через аккаунт браузера не проверялась; межбраузерная
 синхронизация не гарантируется.
 
@@ -230,7 +230,7 @@ content script; отзыв разрешения немедленно остан�
 bun install --frozen-lockfile
 bun run check   # tsc --noEmit + eslint + bun test
 bun run build   # dist/
-bun run zip     # read-later-1.2.0.zip + SHA-256
+bun run zip     # read-later-1.2.1.zip + SHA-256
 bun run e2e     # Playwright на Chromium, временный профиль
 bun run perf    # замеры P95 на 1000 записях
 ```
@@ -238,7 +238,7 @@ bun run perf    # замеры P95 на 1000 записях
 Для E2E предварительно выполните `bunx playwright install chromium`.
 
 Отчёт тестов, версии, список непроверенного и известные дефекты — в
-[`docs/TEST-REPORT-1.2.0.md`](docs/TEST-REPORT-1.2.0.md).
+[`docs/TEST-REPORT-1.2.1.md`](docs/TEST-REPORT-1.2.1.md).
 Исторический отчёт 1.0.0 — [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
 Схема данных и протокол синхронизации —
 в [`docs/architecture.md`](docs/architecture.md). Политика конфиденциальности — в
