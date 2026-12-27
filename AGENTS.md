@@ -8,10 +8,10 @@ Chrome-расширение (Manifest V3) для отложенного чтен
 | Команда | Что делает |
 |---|---|
 | `bun install` | ставит зависимости |
-| `bun run check` | `tsc --noEmit` + `eslint` + `bun test` (408 тестов в 1.1.3) |
+| `bun run check` | `tsc --noEmit` + `eslint` + `bun test` (413 тестов в 1.2.0) |
 | `bun test modules/domain/url.test.mjs` | один тестовый файл |
 | `bun run build` | собирает расширение в `dist/` |
-| `bun run zip` | `read-later-1.1.3.zip` + SHA-256 |
+| `bun run zip` | `read-later-1.2.0.zip` + SHA-256 |
 | `bun run e2e` | Playwright, 38 сценариев на Chromium |
 | `bun run perf` | замеры производительности |
 | `bun run key` / `bun run icons` | ключ подписи / иконки |
