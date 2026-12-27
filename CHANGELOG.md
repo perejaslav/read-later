@@ -2,7 +2,7 @@
 
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии — SemVer.
 
-## [Не выпущено]
+## [1.3.0] — 2026-12-27
 
 ### Добавлено
 
