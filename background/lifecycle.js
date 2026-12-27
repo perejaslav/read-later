@@ -7,6 +7,7 @@ import { refreshBadge } from './badge.js'
 import { reportShortcutAvailability } from './commands.js'
 import { broadcastChanged } from './events.js'
 import { ensureMenus } from './menus.js'
+import { reconcileOnce } from './reconcile.js'
 
 /**
  * What the worker does when it starts or the extension is installed: migrate
@@ -38,7 +39,7 @@ async function migrate () {
 }
 
 /**
- * Migration, menus, alarms, the badge and the shortcut report. Each step is
+ * Migration, menus, alarms, the badge, the shortcut report and missed changes. Each step is
  * independent: a missing toolbar or a taken shortcut must not stop the rest.
  * @returns {Promise<void>}
  */
@@ -49,6 +50,7 @@ export async function start () {
         ensureAlarms,
         reportShortcutAvailability,
         refreshBadge,
+        reconcileOnce,
     ]
 
     for (const step of steps) {

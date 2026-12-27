@@ -18,6 +18,7 @@ import { refreshBadge } from './badge.js'
 import { broadcastChanged } from './events.js'
 import { describeFailure, localizedText } from './messages.js'
 import { RPC } from './rpc.js'
+import { reconcile } from './reconcile.js'
 import { capturePage, isRestrictedUrl, openUrl, resolveTab, startCollection } from './tabs.js'
 
 /**
@@ -347,11 +348,12 @@ async function readSyncStatus () {
 }
 
 /**
- * "Sync now": a pass that ignores the backoff of the failed jobs, so the user
- * does not have to wait for the alarm.
+ * "Sync now": take what this device missed, then push without waiting for the
+ * backoff of the failed jobs.
  * @returns {Promise<any>}
  */
 async function syncNowHandler () {
+    await reconcile()
     const result = await syncNow({ force: true })
     return { ok: true, data: { started: result.started, pending: result.pending } }
 }
@@ -412,6 +414,8 @@ async function writeSettings (payload) {
     }
 
     const result = await setSettings(payload.patch)
+    // Whatever arrived while sync was off was ignored; take it now.
+    if (payload.patch.syncEnabled === true) await reconcile()
     if (!result.ok) return fromFailure(result)
     return { ok: true, data: { settings: result.settings } }
 }

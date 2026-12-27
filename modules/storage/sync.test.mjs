@@ -353,6 +353,72 @@ describe('purgeRemoteTombstones', () => {
     })
 })
 
+describe('pullRemote', () => {
+    test('takes the records and deletions missed while the device was away, once', async () => {
+        const kept = await seed('https://example.com/kept')
+        const removed = await seed('https://example.com/removed')
+        await sync.syncNow({ now: NOW })
+        await useDevice('phone')
+        expect((await sync.pullRemote({ now: NOW })).changed).toBe(2)
+        expect((await sync.syncStatus({ now: NOW })).state).toBe('synced')
+
+        await useDevice('laptop')
+        await repository.deleteForever([removed.id], { now: NOW + 1 })
+        await repository.setStatus(kept.id, 'archived', { now: NOW + 1, deviceId: 'laptop' })
+        await sync.syncNow({ now: NOW + 1 })
+
+        await useDevice('phone')
+        const own = await seed('https://example.com/phone-only')
+        expect(await sync.pullRemote({ now: NOW + 2 })).toEqual({ ok: true, changed: 2, deleted: 1 })
+        expect((await repository.getItem(kept.id)).item?.status).toBe('archived')
+        expect((await repository.getItem(removed.id)).item).toBeNull()
+        // A record the cloud does not have yet is waiting, not deleted.
+        expect((await repository.getItem(own.id)).item).not.toBeNull()
+        expect(await dump(STORE.OUTBOX)).toHaveLength(1)
+        expect((await sync.pullRemote({ now: NOW + 3 })).changed).toBe(0)
+    })
+
+    test('does not bring back a deletion or an edit that is still waiting here', async () => {
+        const removed = await seed('https://example.com/waiting-delete')
+        const edited = await seed('https://example.com/waiting-edit')
+        await sync.syncNow({ now: NOW })
+        await repository.deleteForever([removed.id], { now: NOW + 1 })
+        await repository.updateItem(edited.id, { title: 'Mine' }, { now: NOW + 1, deviceId: 'laptop' })
+
+        await sync.pullRemote({ now: NOW + 2 })
+        expect((await repository.getItem(removed.id)).item).toBeNull()
+        expect((await repository.getItem(edited.id)).item?.title).toBe('Mine')
+        expect((await sync.syncNow({ now: NOW + 2 })).pending).toBe(0)
+        expect(world.dumpSync()[`i:${removed.id}`]).toBeUndefined()
+        expect(world.dumpSync()[`i:${edited.id}`].t).toBe('Mine')
+    })
+
+    test('an old "only local" marker does not detach a record shared again', async () => {
+        const item = await seed('https://example.com/shared-again')
+        await repository.updateItem(item.id, { localOnly: true }, { now: NOW, deviceId: 'laptop' })
+        await sync.syncNow({ now: NOW })
+        const marker = world.dumpSync()[`d:${item.id}`]
+        await repository.updateItem(item.id, { localOnly: false }, { now: NOW + 1, deviceId: 'laptop' })
+
+        await sync.pullRemote({ now: NOW + 1 })
+        expect((await repository.getItem(item.id)).item?.localOnly).toBe(false)
+        await sync.syncNow({ now: NOW + 1 })
+        expect(world.dumpSync()[`i:${item.id}`]).toBeDefined()
+        expect(world.dumpSync()[`d:${item.id}`]).toBeUndefined()
+
+        // Older versions left the marker next to the record.
+        world.remoteSet({ [`d:${item.id}`]: marker })
+        await sync.pullRemote({ now: NOW + 2 })
+        expect((await repository.getItem(item.id)).item?.localOnly).toBe(false)
+    })
+
+    test('a storage error is reported and not taken for a finished pass', async () => {
+        device.failSync('get')
+        expect((await sync.pullRemote({ now: NOW })).ok).toBe(false)
+        expect((await sync.syncStatus({ now: NOW })).lastAt).toBeNull()
+    })
+})
+
 describe('two devices', () => {
     test('a deletion reaches the other device and its marker stays', async () => {
         const item = await seed('https://example.com/deleted')

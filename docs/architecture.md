@@ -121,8 +121,12 @@ IndexedDB `read-later`             chrome.storage.local (`rl:*`)
 Снятие репликации: `d:<id>` пишется, затем удаляется `i:<id>`. Второе устройство,
 получив `d:<id>`, оставляет запись и ставит `localOnly`, но не удаляет её.
 
-Единственный вход удалённых изменений — `chrome.storage.onChanged` в worker
-(`handleRemoteChanges`); `sync:status` и `sync:now` — публичные RPC.
+Удалённые изменения приходят через `chrome.storage.onChanged`, а пропущенные забирает
+полная сверка `pullRemote` (`background/reconcile.js`): раз за сессию браузера, при
+включении Sync и по `sync:now`. Оба пути идут через `handleRemoteChanges`. Отсутствие
+ключа в облаке ничего не удаляет — удаляет только `t:<id>`. Старый `d:<id>` не действует
+на запись, которая снова отправлена или ждёт отправки, и убирается при её отправке.
+`sync:status` и `sync:now` — публичные RPC.
 
 ## 4. Прогресс
 

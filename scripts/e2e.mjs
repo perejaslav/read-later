@@ -727,6 +727,25 @@ try {
         noAccess.ok === true && (noAccess.data.item.progress?.scroll ?? null) === null,
         `progress ${JSON.stringify(noAccess.data?.item?.progress)}`)
 
+    // What another device wrote while sync was off here is taken when it is on.
+    const missedId = 'e'.repeat(64)
+    const sessionPull = await pworker.evaluate(async () => (await chrome.storage.session.get('rl:sync-pulled'))['rl:sync-pulled'])
+    await rpc(progressPage, 'settings:set', { patch: { syncEnabled: false } })
+    await pworker.evaluate(id => chrome.storage.sync.set({
+        [`i:${id}`]: {
+            v: 1, id, u: 'https://missed.example/a', k: 'https://missed.example/a', dm: 'missed.example', t: 'MissedUnique',
+            cr: 1, up: 1, lo: 0, st: 'inbox', sc: 1, p: 0, fd: '', fv: [1, 'phone'], pr: { s: null, v: null, u: 1 },
+            vs: { st: [1, 'phone'], md: [1, 'phone'], pr: [1, 'phone'] }, g: 1, da: null,
+        },
+    }), missedId)
+    await progressPage.waitForTimeout(500)
+    const whileOff = await rpc(progressPage, 'list:query', { section: 'inbox', query: 'MissedUnique' })
+    await rpc(progressPage, 'settings:set', { patch: { syncEnabled: true } })
+    const afterOn = await rpc(progressPage, 'list:query', { section: 'inbox', query: 'MissedUnique' })
+    record('records missed while sync was off arrive when it is turned on (R52)',
+        sessionPull === true && whileOff.data?.total === 0 && afterOn.data?.total === 1,
+        `pulled at start ${sessionPull}, off ${whileOff.data?.total}, on ${afterOn.data?.total}`)
+
     // ---------------------------------------------------------------- migration on start
     // The worker runs the migration from onInstalled/onStartup. Wait for the
     // journal to settle before reading it: the check must not race the start.

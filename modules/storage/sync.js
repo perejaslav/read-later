@@ -7,8 +7,9 @@
  * transaction is what eventually pushes it here. A quota error, an offline
  * network or a thrown Chrome exception leaves the record where it was and the
  * job in place — the next pass tries again. Chrome Sync only ever *tells* this
- * device about the other one: `storage.onChanged` is the single entrance for
- * remote changes, and everything that arrives is merged with the local copy.
+ * device about the other one: `storage.onChanged` brings the changes, and
+ * `pullRemote` catches up with the missed ones. Both go through
+ * `handleRemoteChanges`, which merges what arrives with the local copy.
  *
  * Keys, by the project contract: `i:<id>` is a record, `t:<id>` is a deletion
  * marker, `d:<id>` is "this record is local only from now on".
@@ -632,6 +633,13 @@ async function pushUpsert (job, context) {
     context.usage.keys[packed.key] = packed.value
     if (!exists) context.usage.bytes += packed.bytes
 
+    // The record is shared again: a leftover "local only" marker would detach it.
+    const demotionKey = `d:${item.id}`
+    if (demotionKey in context.usage.keys) {
+        await context.area.remove(demotionKey)
+        delete context.usage.keys[demotionKey]
+    }
+
     await finishUpsert(job, item, context.now)
     return { uploaded: true }
 }
@@ -847,6 +855,35 @@ export async function purgeRemoteTombstones ({ now = Date.now() } = {}) {
 }
 
 /**
+ * Read the whole mirror and apply what this device missed: changes that came
+ * while sync was off or the extension was not running. A key that is absent
+ * means nothing; only a deletion marker deletes.
+ * @param {{now?: number}} [options]
+ * @returns {Promise<{ok: boolean, changed: number, deleted: number}>}
+ */
+export async function pullRemote ({ now = Date.now() } = {}) {
+    const area = syncArea()
+    if (!area || !(await getSettings()).settings.syncEnabled) return { ok: false, changed: 0, deleted: 0 }
+
+    try {
+        const stored = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (await area.get(null)))
+        // A demotion marker stays after the record is shared again, so an old
+        // one must not detach a record that is uploaded or about to be.
+        const shared = new Set((await readJobs()).filter(job => job.kind === 'upsert').map(job => job.id))
+        const changes = Object.fromEntries(Object.entries(stored)
+            .filter(([key]) => !key.startsWith('d:') || !(`i:${key.slice(2)}` in stored || shared.has(key.slice(2))))
+            .map(([key, value]) => [key, { newValue: value }]))
+
+        const result = await handleRemoteChanges(changes)
+        await writeMeta({ ...await readMeta(now), lastAt: now })
+        return result
+    } catch (error) {
+        console.warn('Read Later: Chrome Sync could not be read', error)
+        return { ok: false, changed: 0, deleted: 0 }
+    }
+}
+
+/**
  * Apply what `chrome.storage.onChanged` reports for the sync area.
  *
  * Idempotent: the same message twice changes nothing the second time. A
@@ -871,6 +908,8 @@ export async function handleRemoteChanges (changes) {
         async ctx => {
             const items = ctx.store(STORE.ITEMS)
             const tombstones = ctx.store(STORE.TOMBSTONES)
+            // Read once: a full pull walks hundreds of records.
+            const queued = new Set((await ctx.store(STORE.OUTBOX).getAll()).map(job => job.id))
             let changed = 0
             let deleted = 0
 
@@ -899,7 +938,7 @@ export async function handleRemoteChanges (changes) {
                     if (!applyTombstone(local, wire)) continue
 
                     await items.delete(wire.id)
-                    await dropJobsOf(ctx, wire.id)
+                    if (queued.has(wire.id)) await dropJobsOf(ctx, wire.id)
                     changed += 1
                     deleted += 1
                     continue
@@ -909,9 +948,9 @@ export async function handleRemoteChanges (changes) {
                     const wire = readDemotionWire(value)
                     if (!wire) continue
                     const local = await items.get(wire.id)
-                    if (!local || local.localOnly) continue
+                    if (!local || local.localOnly || local.generation !== wire.generation) continue
                     await items.put({ ...local, localOnly: true, syncState: 'local', syncReason: null })
-                    await dropJobsOf(ctx, wire.id)
+                    if (queued.has(wire.id)) await dropJobsOf(ctx, wire.id)
                     changed += 1
                     continue
                 }
@@ -927,7 +966,7 @@ export async function handleRemoteChanges (changes) {
                 const local = await items.get(remote.id)
                 if (!local) {
                     await items.put({ ...remote, syncState: 'synced' })
-                    await dropJobsOf(ctx, remote.id)
+                    if (queued.has(remote.id)) await dropJobsOf(ctx, remote.id)
                     changed += 1
                     continue
                 }
@@ -937,16 +976,14 @@ export async function handleRemoteChanges (changes) {
                 const tookRemote = merged.generation === remote.generation && !repair
                 if (repair && !merged.localOnly) {
                     // Preserve a single durable repair job; repeated legacy events do not reset backoff.
-                    const outbox = ctx.store(STORE.OUTBOX)
-                    const jobs = await outbox.getAll()
-                    if (!jobs.some(job => job.id === merged.id)) {
-                        await outbox.add({ kind: 'upsert', id: merged.id, attempts: 0, nextAt: 0 })
+                    if (!queued.has(merged.id)) {
+                        await ctx.store(STORE.OUTBOX).add({ kind: 'upsert', id: merged.id, attempts: 0, nextAt: 0 })
                     }
                     merged.syncState = 'pending'
                     merged.syncReason = null
                 }
                 if (tookRemote) {
-                    await dropJobsOf(ctx, remote.id)
+                    if (queued.has(remote.id)) await dropJobsOf(ctx, remote.id)
                     merged.syncState = merged.localOnly ? 'local' : 'synced'
                     merged.syncReason = null
                 }

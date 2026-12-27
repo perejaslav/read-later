@@ -13,6 +13,8 @@ const repository = await import('../modules/storage/repository.js')
 const { setSettings } = await import('../modules/storage/settings.js')
 const sync = await import('../modules/storage/sync.js')
 const { RETRY_ALARM, handleAlarm } = await import('./alarms.js')
+const { reconcileOnce } = await import('./reconcile.js')
+const { createHandlers } = await import('./handlers.js')
 const { createSyncWorld } = await import('../tests/fakes/sync-world.js')
 
 const NOW = 1764000000000
@@ -122,6 +124,35 @@ describe('the worker and Chrome Sync', () => {
         expect((await sync.syncStatus({ now: NOW })).state).toBe('disabled')
         expect(world.dumpSync()[`i:${saved.item?.id}`]).toBeUndefined()
 
-        await setSettings({ syncEnabled: true })
+        // Turning sync on takes what was ignored.
+        await createHandlers()['settings:set']({ patch: { syncEnabled: true } })
+        expect((await repository.listItems({ now: NOW })).total).toBe(2)
+        expect(messages).toContainEqual({ type: 'items:changed', payload: { scope: 'all' } })
+    })
+
+    test('the worker catches up once per browser session, "sync now" does it always', async () => {
+        /** @type {Record<string, any>} */
+        const session = {}
+        const storage = /** @type {any} */ (device.chrome.storage)
+        storage.session = {
+            get: async (/** @type {string} */ key) => ({ [key]: session[key] }),
+            set: async (/** @type {any} */ values) => { Object.assign(session, values) },
+        }
+        // The other device writes without an event, as if this one were off.
+        const add = async (/** @type {string} */ url) => {
+            const { key, value } = await remoteItem(url)
+            await device.chrome.storage.sync.set({ [key]: value })
+        }
+        const total = async () => (await repository.listItems({ now: NOW })).total
+
+        await add('https://example.com/missed-1')
+        await reconcileOnce()
+        expect(await total()).toBe(1)
+
+        await add('https://example.com/missed-2')
+        await reconcileOnce()
+        expect(await total()).toBe(1)
+        await createHandlers()['sync:now']({})
+        expect(await total()).toBe(2)
     })
 })
