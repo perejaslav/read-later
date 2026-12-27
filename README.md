@@ -11,7 +11,7 @@
 Расширение — форк `chrome-read-later` 9.3.0 (Will B Chang, AGPL-3.0). Происхождение
 и список изменений записаны в [`NOTICE.md`](NOTICE.md), лицензия — в [`LICENSE`](LICENSE).
 
-**[Скачать Read Later 1.2.1 (ZIP)](https://github.com/perejaslav/read-later/releases/download/v1.2.1/read-later-1.2.1.zip)** · [Последний релиз](https://github.com/perejaslav/read-later/releases/latest) · [История изменений](CHANGELOG.md)
+**[Скачать Read Later 1.3.0 (ZIP)](https://github.com/perejaslav/read-later/releases/download/v1.3.0/read-later-1.3.0.zip)** · [Последний релиз](https://github.com/perejaslav/read-later/releases/latest) · [История изменений](CHANGELOG.md)
 
 ## Возможности
 
