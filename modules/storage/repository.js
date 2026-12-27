@@ -173,7 +173,8 @@ function normalizeProgress (raw) {
 function mergeSave (existing, fresh, { now, deviceId, title, progress, tombstone }) {
     let item = existing
     const nextTitle = typeof title === 'string' ? title.trim() : ''
-    if (nextTitle && nextTitle !== item.title) {
+    // A title the reader typed outlives the one the page reports.
+    if (nextTitle && nextTitle !== item.title && !item.titleEdited) {
         item = bumpGroup({ ...item, title: nextTitle }, GROUPS.METADATA, { now, deviceId })
     }
     if (item.status !== STATUS.INBOX) {
@@ -371,8 +372,8 @@ function cleanPatch (patch) {
 
     if (raw.title !== undefined) {
         if (typeof raw.title !== 'string') throw new TypeError('title must be a string')
-        const title = raw.title.trim()
-        if (title) clean.title = title
+        const title = [...raw.title.trim()].slice(0, 500).join('')
+        if (title) Object.assign(clean, { title, titleEdited: true })
     }
 
     if (raw.folder !== undefined) {

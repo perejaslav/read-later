@@ -85,6 +85,17 @@
         </span>
     </footer>
 </div>
+<dialog id="title-editor" class="rl-folder-dialog" aria-labelledby="title-heading">
+    <form method="dialog">
+        <h2 id="title-heading" data-i18n="action_rename">Rename</h2>
+        <label for="title-input" data-i18n="rename_label">Title</label>
+        <input id="title-input" class="rl-folder-input" type="text" maxlength="500" autocomplete="off" required>
+        <div class="rl-dialog-actions">
+            <button class="rl-button" value="cancel" formnovalidate data-i18n="common_cancel">Cancel</button>
+            <button class="rl-button rl-button--primary" value="save" data-i18n="common_save">Save</button>
+        </div>
+    </form>
+</dialog>
 <dialog id="folder-editor" class="rl-folder-dialog" aria-labelledby="folder-heading">
     <form id="folder-form">
         <h2 id="folder-heading" data-i18n="popup_move_heading">Move to folder</h2>

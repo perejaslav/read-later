@@ -14,7 +14,7 @@ import { t } from './i18n.js'
  *
  * @typedef {import('../domain/item.js').Item} Item
  * @typedef {(key: string, params?: Record<string, unknown>) => string} Translate
- * @typedef {'archive'|'trash'|'copy'|'pin'|'folder'} RowAction
+ * @typedef {'archive'|'trash'|'copy'|'pin'|'folder'|'rename'} RowAction
  * @typedef {Object} RowModel
  * @property {string} id
  * @property {string} url
@@ -159,6 +159,10 @@ const ICONS = {
         'M5.5 5.5h7v7h-7z',
         'M3.5 10.5v-7h7',
     ],
+    rename: [
+        'M3 13l.7-3L11 2.7 13.3 5 6 12.3z',
+        'M9.6 4.1l2.3 2.3',
+    ],
     pin: [
         'M9.8 2.2l4 4-1.6.7-1 1-1.4 3.6-1.7-1.7-3.1 3.1-.7-.7 3.1-3.1-1.7-1.7 3.6-1.4 1-1z',
     ],
@@ -300,6 +304,7 @@ export function renderRow (item, { now = Date.now(), translate = t, onAction, ch
     }, [
         actionButton('pin', labels.pin, handleAction),
         actionButton('copy', labels.copy, handleAction),
+        actionButton('rename', translate('action_rename'), handleAction),
         actionButton('archive', labels.archive, handleAction),
         actionButton('trash', labels.trash, handleAction),
     ])

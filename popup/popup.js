@@ -53,6 +53,8 @@ const elements = {
     sync: byId('sync-status'),
     syncText: byId('sync-text'),
     folderEditor: /** @type {HTMLDialogElement} */ (byId('folder-editor')),
+    titleEditor: /** @type {HTMLDialogElement} */ (byId('title-editor')),
+    titleInput: /** @type {HTMLInputElement} */ (byId('title-input')),
     folderFilter: /** @type {HTMLSelectElement} */ (byId('folder-filter')),
     folderDestination: /** @type {HTMLSelectElement} */ (byId('folder-destination')),
     folderTarget: byId('folder-target'),
@@ -396,6 +398,22 @@ async function togglePin (item) {
     await refresh()
 }
 
+/** @param {Item} item */
+function openRename (item) {
+    if (elements.titleEditor.open) return
+    elements.titleInput.value = item.title
+    elements.titleEditor.returnValue = ''
+    elements.titleEditor.onclose = async () => {
+        const title = elements.titleInput.value.trim()
+        if (elements.titleEditor.returnValue !== 'save' || !title || title === item.title) return
+        const reply = await send('item:update', { id: item.id, patch: { title } })
+        if (!reply.ok) showError(reply.message)
+        await refresh()
+    }
+    elements.titleEditor.showModal()
+    elements.titleInput.select()
+}
+
 /** @param {string|null} folder */
 function folderValue (folder) {
     return folder === null ? '__all__' : folder === '' ? '__none__' : 'f:' + folder
@@ -562,7 +580,7 @@ async function undoLast () {
 }
 
 /**
- * @param {'archive'|'trash'|'copy'|'pin'|'folder'} action
+ * @param {'archive'|'trash'|'copy'|'pin'|'folder'|'rename'} action
  * @param {Item} item
  */
 function runRowAction (action, item) {
@@ -571,6 +589,7 @@ function runRowAction (action, item) {
     else if (action === 'copy') copyUrl(item)
     else if (action === 'pin') togglePin(item)
     else if (action === 'folder') openFolder([item])
+    else if (action === 'rename') openRename(item)
 }
 
 /** @param {string} path */
@@ -741,7 +760,7 @@ function perform (action) {
 
 /** @param {KeyboardEvent} event */
 function onKeydown (event) {
-    if (event.defaultPrevented || elements.folderEditor.open) return
+    if (event.defaultPrevented || elements.folderEditor.open || elements.titleEditor.open) return
 
     // Buttons and links handle Enter and Space themselves.
     const target = event.target instanceof Element ? event.target : null

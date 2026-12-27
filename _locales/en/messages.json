@@ -250,6 +250,8 @@
     "archive_filter_date_year": {
         "message": "Last year"
     },
+    "action_rename": { "message": "Rename" },
+    "rename_label": { "message": "Title" },
     "archive_sort_label": {
         "message": "Sort by"
     },

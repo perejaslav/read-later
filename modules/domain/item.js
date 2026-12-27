@@ -18,6 +18,7 @@ import { canonicalizeUrl, isCanonicalUrlError } from './url.js'
  * @property {string} url
  * @property {string} canonicalKey
  * @property {string} title
+ * @property {boolean} [titleEdited]  // typed by the reader, not reported by the page
  * @property {string} domain
  * @property {number} createdAt
  * @property {number} updatedAt

@@ -644,6 +644,7 @@ function rowActions (item) {
 
     buttons.push(actionButton(item, 'pin', item.pinned ? t('popup_action_unpin') : t('popup_action_pin')))
     buttons.push(actionButton(item, 'folder', t('archive_folder')))
+    buttons.push(actionButton(item, 'rename', t('action_rename')))
 
     if (item.status === 'inbox') {
         buttons.push(actionButton(item, 'archive', t('popup_action_archive')))
@@ -901,6 +902,7 @@ function perform (action) {
         case 'delete-forever': return askDelete(id)
         case 'pin': return togglePin(id)
         case 'folder': return openFolder([id])
+        case 'rename': return openRename(id)
         default:
     }
 }
@@ -960,6 +962,28 @@ async function togglePin (id = activeId) {
     } catch (error) {
         showError(error)
     }
+}
+
+/** @param {string} id */
+function openRename (id) {
+    const item = findItem(id)
+    if (!item) return
+    const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('titleDialog'))
+    const input = /** @type {HTMLInputElement} */ (document.getElementById('titleInput'))
+    input.value = item.title
+    dialog.returnValue = ''
+    dialog.onclose = async () => {
+        const title = input.value.trim()
+        if (dialog.returnValue !== 'save' || !title || title === item.title) return
+        try {
+            await rpc('item:update', { id, patch: { title } })
+            await reload({ keepScroll: true })
+        } catch (error) {
+            showError(error)
+        }
+    }
+    dialog.showModal()
+    input.select()
 }
 
 /**

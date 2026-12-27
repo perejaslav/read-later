@@ -250,6 +250,8 @@
     "archive_filter_date_year": {
         "message": "За год"
     },
+    "action_rename": { "message": "Переименовать" },
+    "rename_label": { "message": "Название" },
     "archive_sort_label": {
         "message": "Сортировка"
     },

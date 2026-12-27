@@ -25,7 +25,7 @@ import { GROUPS, compareFolder, compareVersion, mergedFolder } from '../domain/i
 /** Which fields of a record each group owns. */
 const GROUP_FIELDS = /** @type {const} */ ({
     status: ['status', 'statusChangedAt', 'deletedAt'],
-    metadata: ['title', 'pinned'],
+    metadata: ['title', 'titleEdited', 'pinned'],
     progress: ['progress'],
 })
 
