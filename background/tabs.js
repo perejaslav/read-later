@@ -112,6 +112,21 @@ export async function capturePage (tabId) {
 }
 
 /**
+ * Tell a page that was open while it was being saved to start collecting
+ * progress: its script looked for the record on load and found none.
+ * @param {number|undefined} tabId
+ * @returns {Promise<void>}
+ */
+export async function startCollection (tabId) {
+    if (tabId === undefined) return
+    try {
+        await chrome.tabs.sendMessage(tabId, { type: 'progress:start' })
+    } catch {
+        // The site is not allowed, so there is no script in the tab.
+    }
+}
+
+/**
  * @param {string} url
  * @param {string} mode
  * @returns {Promise<number|null>}

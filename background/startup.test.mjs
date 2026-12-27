@@ -10,6 +10,7 @@ const { DB_NAME, closeDb } = await import('../modules/storage/db.js')
 const repository = await import('../modules/storage/repository.js')
 const { MIGRATION_STATE_KEY } = await import('../modules/storage/migration.js')
 const { registerLifecycle } = await import('./lifecycle.js')
+const { RETRY_ALARM, TRASH_ALARM, ensureAlarms } = await import('./alarms.js')
 
 const NOW = 1764000000000
 const LEGACY_KEY = 'https://example.com/legacy'
@@ -44,6 +45,7 @@ function createArea (initial = {}) {
 
 function createChrome () {
     const calls = { badges: /** @type {string[]} */ ([]), titles: /** @type {string[]} */ ([]) }
+    const alarms = new Map()
     const local = createArea({ 'rl:settings': { lang: 'en' } })
     const sync = createArea({
         [LEGACY_KEY]: { url: LEGACY_KEY, title: 'Legacy page', date: NOW - 1000 },
@@ -87,12 +89,13 @@ function createChrome () {
         },
         alarms: {
             onAlarm: { addListener: (/** @type {Function} */ fn) => listeners.alarm.push(fn) },
-            create: () => {},
+            get: async (/** @type {string} */ name) => alarms.get(name),
+            create: async (/** @type {string} */ name, /** @type {any} */ options) => { alarms.set(name, options) },
         },
         permissions: { getAll: async () => ({ permissions: [], origins: [] }) },
     }
 
-    return { chrome, calls, local, sync }
+    return { chrome, calls, local, sync, alarms }
 }
 
 async function resetDb () {
@@ -154,6 +157,20 @@ afterAll(async () => {
     // Leave the process-wide globals as they were: the other test files run in
     // the same process and bring their own chrome and IndexedDB.
     Object.assign(globalThis, { chrome: previousChrome, fetch: previousFetch })
+})
+
+describe('alarms on wake-up', () => {
+    test('a wake-up creates missing alarms and never restarts a running one', async () => {
+        env.alarms.clear()
+        await ensureAlarms()
+        expect([...env.alarms.keys()].sort()).toEqual([RETRY_ALARM, TRASH_ALARM].sort())
+
+        const running = env.alarms.get(TRASH_ALARM)
+        env.alarms.delete(RETRY_ALARM)
+        await ensureAlarms()
+        expect(env.alarms.get(TRASH_ALARM)).toBe(running)
+        expect(env.alarms.has(RETRY_ALARM)).toBe(true)
+    })
 })
 
 describe('migration on startup', () => {

@@ -31,6 +31,9 @@ import {
 /** @typedef {ReturnType<typeof controlState>} PageSettings */
 /** @typedef {{ok: true, data?: any}|{ok: false, code: string, message?: string}} Reply */
 
+/** Characters per message; the worker refuses a message above 1 MiB. */
+const UPLOAD_CHUNK = 300000
+
 /** @type {PageSettings|null} */
 let settings = null
 /** @type {PageSettings|null} */
@@ -546,7 +549,7 @@ async function readPickedFile (file) {
  */
 async function uploadImport (text) {
     const uploadId = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^\w-]/g, '')
-    const size = 300000
+    const size = UPLOAD_CHUNK
     for (let offset = 0; offset < text.length; offset += size) {
         const chunk = text.slice(offset, offset + size)
         const answer = await rpc('import:upload', { uploadId, chunk })
@@ -603,8 +606,8 @@ async function openImportPreview () {
     importFile.value = ''
     if (text === null) return
 
-    const uploadId = text.length > 300000 ? await uploadImport(text) : null
-    if (text.length > 300000 && uploadId === null) return
+    const uploadId = text.length > UPLOAD_CHUNK ? await uploadImport(text) : null
+    if (text.length > UPLOAD_CHUNK && uploadId === null) return
 
     pendingImport = { text, uploadId, mode: 'merge' }
     importDialog.showModal()
@@ -665,7 +668,10 @@ async function importBookmarksFile () {
     bookmarksFile.value = ''
     if (text === null) return
 
-    const answer = await rpc('bookmarks:import-html', { text })
+    const uploadId = text.length > UPLOAD_CHUNK ? await uploadImport(text) : null
+    if (text.length > UPLOAD_CHUNK && uploadId === null) return
+
+    const answer = await rpc('bookmarks:import-html', uploadId ? { uploadId } : { text })
     if (!answer.ok) {
         reportFailure(answer, t('error_import_invalid'))
         return

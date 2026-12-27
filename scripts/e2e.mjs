@@ -677,6 +677,25 @@ try {
         repeatSave.data.item.id === savedItem.id && pageCount.data.total === 1,
         `created ${repeatSave.data?.created}, total ${pageCount.data?.total}`)
 
+    // The page was open before it was saved, so only the worker can tell it to start.
+    const readOn = await article.evaluate(async () => {
+        const span = document.documentElement.scrollHeight - window.innerHeight
+        const before = window.scrollY / span
+        window.scrollTo(0, Math.round(span * 0.6))
+        return before
+    })
+    await article.waitForTimeout(5000)
+    const sameTab = await rpc(progressPage, 'progress:get', { url: articleUrl })
+    const sameTabRatio = sameTab.data?.progress?.scroll?.ratio ?? 0
+    record('reading on in the tab that was just saved updates its progress (R55)',
+        Math.abs(readOn - savedRatio) < 0.05 && Math.abs(sameTabRatio - 0.6) <= 0.05,
+        `position after save ${readOn.toFixed(3)}, stored ratio ${sameTabRatio.toFixed(3)}`)
+    await article.evaluate(async ratio => {
+        const span = document.documentElement.scrollHeight - window.innerHeight
+        window.scrollTo(0, Math.round(span * ratio))
+    }, savedRatio)
+    await article.waitForTimeout(5000)
+
     await article.close()
     const reopened = await pctx.newPage()
     attachConsole(reopened)

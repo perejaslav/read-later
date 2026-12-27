@@ -14,9 +14,10 @@
  * marker, `d:<id>` is "this record is local only from now on".
  */
 
-import { compareFolder, compareVersion, folderVersion, normalizeFolder } from '../domain/item.js'
+import { DAY_MS, compareFolder, compareVersion, folderVersion, normalizeFolder } from '../domain/item.js'
 import { STORE, withTx } from './db.js'
 import { applyTombstone, mergeItem, recordVersion } from './merge.js'
+import { TOMBSTONE_DAYS } from './repository.js'
 import { getSettings } from './settings.js'
 
 /**
@@ -716,8 +717,9 @@ async function pushDemotion (job, context) {
 }
 
 /**
- * One pass over the outbox, oldest job first. A job that does not fit waits for
- * the next pass instead of being skipped over, so slots stay FIFO.
+ * One pass over the outbox, oldest job first. When a new record does not fit,
+ * the other new records wait behind it, so slots stay FIFO; deletions and
+ * updates of records already in Chrome go on, because they free the space.
  * @param {{now?: number, force?: boolean}} [options]
  * @returns {Promise<{started: boolean, pending: number, reason?: string}>}
  */
@@ -744,7 +746,6 @@ export async function syncNow ({ now = Date.now(), force = false } = {}) {
     const ready = jobs
         .filter(job => force || !Number.isFinite(job.nextAt) || job.nextAt <= now)
         .sort((left, right) => left.seq - right.seq)
-        .slice(0, SYNC_BATCH_SIZE)
 
     if (ready.length === 0) return { started: false, pending }
 
@@ -762,9 +763,13 @@ export async function syncNow ({ now = Date.now(), force = false } = {}) {
     const context = { now, area, usage }
     let failure = null
     let blockedByQuota = false
+    let full = false
+    let handled = 0
 
     for (const job of ready) {
-        if (meta.writes >= SYNC_MAX_WRITES_PER_HOUR) break
+        if (meta.writes >= SYNC_MAX_WRITES_PER_HOUR || handled >= SYNC_BATCH_SIZE) break
+        if (full && job.kind === 'upsert' && !(`i:${job.id}` in usage.keys)) continue
+        handled += 1
         if (job.kind === 'upsert') {
             await patchItemState(job.id, { syncState: 'pending', syncReason: null })
         }
@@ -800,7 +805,8 @@ export async function syncNow ({ now = Date.now(), force = false } = {}) {
                     await patchItemState(job.id, { syncState: 'pending', syncReason: 'quota' })
                 }
             }
-            break
+            if (job.kind !== 'upsert') break
+            full = true
         }
     }
 
@@ -812,6 +818,32 @@ export async function syncNow ({ now = Date.now(), force = false } = {}) {
     await writeMeta(meta)
 
     return { started: true, pending: await countPending() }
+}
+
+/**
+ * Remove the deletion markers Chrome Sync has held past their term; otherwise
+ * they take the quota forever. Another device ignores a marker's removal.
+ * @param {{now?: number}} [options]
+ * @returns {Promise<number>}
+ */
+export async function purgeRemoteTombstones ({ now = Date.now() } = {}) {
+    const area = syncArea()
+    if (!area || !(await getSettings()).settings.syncEnabled) return 0
+
+    try {
+        const stored = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (await area.get(null)))
+        const expired = Object.entries(stored)
+            .filter(([key, value]) => {
+                const marker = key.startsWith('t:') ? readTombstoneWire(value) : null
+                return marker !== null && now - marker.deletedAt >= TOMBSTONE_DAYS * DAY_MS
+            })
+            .map(([key]) => key)
+        if (expired.length > 0) await area.remove(expired)
+        return expired.length
+    } catch {
+        // The daily alarm tries again.
+        return 0
+    }
 }
 
 /**

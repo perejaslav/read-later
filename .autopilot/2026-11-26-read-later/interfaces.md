@@ -152,11 +152,12 @@
 | `export:json` | `{ ids?: string[] }` | `{ json, filename }` |
 | `backup:export` | `{}` | `{ json, filename }` |
 | `progress:restore` (в content) | `{ url, progress }` | `{}` |
+| `progress:start` (в content) | — (страницу сохранили, пока она открыта) | `{}` |
 | `progress:update` | `{ url, canonicalKey, progress }` | `{ saved }` |
 | `progress:get` | `{ url }` | `{ progress }` |
 | `permissions:status` | `{}` | `{ granted: string[] }` |
 | `tabs:save-window` | `{ windowId, confirm: true }` | `{ saved, skipped }` |
-| `bookmarks:import-html` | `{ text }` | `{ report }` |
+| `bookmarks:import-html` | `{ text }` или `{ uploadId }` | `{ report }` |
 | `export:html` / `export:csv` | `{ ids? }` | `{ text, filename }` |
 | `items:changed` (событие в страницы) | `{ scope }` | — |
 

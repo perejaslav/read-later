@@ -2,6 +2,7 @@
 
 import * as repository from '../modules/storage/repository.js'
 import { getSettings } from '../modules/storage/settings.js'
+import { purgeRemoteTombstones } from '../modules/storage/sync.js'
 import { refreshBadge } from './badge.js'
 import { broadcastChanged } from './events.js'
 
@@ -33,29 +34,30 @@ export function setRetryHandler (task) {
 }
 
 /**
- * Create or refresh both alarms. Creating an existing alarm replaces its
- * schedule, which is what a restart should do.
+ * Create the alarms that do not exist yet. This runs on every wake-up, and
+ * creating an existing alarm restarts its delay: the retry alarm wakes the
+ * worker every minute, so the daily sweep would never fire.
  * @returns {Promise<void>}
  */
 export async function ensureAlarms () {
     const alarms = globalThis.chrome?.alarms
     if (!alarms) return
     try {
-        alarms.create(TRASH_ALARM, {
-            delayInMinutes: TRASH_PERIOD_MINUTES,
-            periodInMinutes: TRASH_PERIOD_MINUTES,
-        })
-        alarms.create(RETRY_ALARM, {
-            delayInMinutes: RETRY_PERIOD_MINUTES,
-            periodInMinutes: RETRY_PERIOD_MINUTES,
-        })
+        for (const [name, period] of /** @type {const} */ ([
+            [TRASH_ALARM, TRASH_PERIOD_MINUTES],
+            [RETRY_ALARM, RETRY_PERIOD_MINUTES],
+        ])) {
+            if (await alarms.get(name)) continue
+            await alarms.create(name, { delayInMinutes: period, periodInMinutes: period })
+        }
     } catch {
         // Alarms are a convenience; a failure must not stop the extension.
     }
 }
 
 /**
- * Drop the records the trash has kept longer than `trashDays`.
+ * Drop the records the trash has kept longer than `trashDays` and the deletion
+ * markers past their term, here and in Chrome Sync.
  * @returns {Promise<{ok: true, deleted: number}|{ok: false, code: string, message: string}>}
  */
 export async function purgeTrash () {
@@ -63,6 +65,7 @@ export async function purgeTrash () {
     const result = await repository.purgeExpired({ trashDays: settings.trashDays })
     if (!result.ok) return result
 
+    await purgeRemoteTombstones()
     if (result.deleted > 0) await broadcastChanged('trashed')
     await refreshBadge()
     return { ok: true, deleted: result.deleted }

@@ -18,7 +18,7 @@ import { refreshBadge } from './badge.js'
 import { broadcastChanged } from './events.js'
 import { describeFailure, localizedText } from './messages.js'
 import { RPC } from './rpc.js'
-import { capturePage, isRestrictedUrl, openUrl, resolveTab } from './tabs.js'
+import { capturePage, isRestrictedUrl, openUrl, resolveTab, startCollection } from './tabs.js'
 
 /**
  * The handlers behind the RPC table. Every write goes through the repository,
@@ -121,6 +121,8 @@ export async function savePageFromTab ({ tabId } = {}) {
         } catch {
             // The tab was closed by the user while the record was being written.
         }
+    } else {
+        await startCollection(tab.id)
     }
     return {
         ok: true,
@@ -727,11 +729,14 @@ async function exportCsv (payload) {
  * @returns {Promise<any>}
  */
 async function importBookmarks (payload) {
-    if (!isObject(payload) || typeof payload.text !== 'string') {
+    if (!isObject(payload) || (typeof payload.text !== 'string' && typeof payload.uploadId !== 'string')) {
         return failure('invalid', await describeFailure('invalid'))
     }
 
-    const parsed = parseBookmarksHtml(payload.text)
+    const source = await readImportText(payload, { consume: true })
+    if (!source.ok) return source
+
+    const parsed = parseBookmarksHtml(source.text)
     if (parsed.ok !== true) {
         const bad = /** @type {{code: string, message: string}} */ (/** @type {unknown} */ (parsed))
         return failure(bad.code, bad.code === 'too-large'
@@ -813,8 +818,12 @@ async function saveWindow (payload) {
             continue
         }
         const result = await repository.saveLink({ url, title: tab.title ?? '' })
-        if (result.ok) saved += 1
-        else skipped += 1
+        if (result.ok) {
+            saved += 1
+            await startCollection(tab.id)
+        } else {
+            skipped += 1
+        }
     }
 
     if (saved > 0) await afterWrite('inbox')

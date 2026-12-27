@@ -109,6 +109,21 @@ describe('progress:update write', () => {
         expect(after.versions.progress.c).toBe(before.versions.progress.c + 1)
     })
 
+    test('a report without a video keeps the saved second', async () => {
+        const url = 'https://video.example/watch'
+        const video = { currentTime: 1800, duration: 3600, playbackRate: 1, mediaKey: '', at: NOW }
+        await repository.savePage({ url, now: NOW, deviceId: 'dev', progress: { scroll: null, video, updatedAt: NOW } })
+
+        await handlers['progress:update']({
+            url,
+            progress: { scroll: { scrollTop: 10, scrollHeight: 2000, viewportHeight: 1000, ratio: 0.01 }, video: null },
+        }, senderFor(url))
+
+        const item = await readByKey(url)
+        expect(item.progress.video.currentTime).toBe(1800)
+        expect(item.progress.scroll.ratio).toBe(0.01)
+    })
+
     test('does not create a record for a page that was never saved', async () => {
         const result = await handlers['progress:update']({
             url: 'https://unknown.example/page',
@@ -203,6 +218,19 @@ describe('auto archive', () => {
         expect(item.progress.scroll.ratio).toBe(0.96)
         expect(item.versions.status.c).toBe(before.versions.status.c + 1)
         expect(item.versions.metadata).toEqual(before.versions.metadata)
+    })
+
+    test('a video-only report does not archive by the old reading position', async () => {
+        const url = 'https://auto.example/video'
+        const scroll = { scrollTop: 970, scrollHeight: 2000, viewportHeight: 1000, ratio: 0.97, anchor: null, capturedAt: NOW }
+        await chrome.storage.local.set({ 'rl:settings': { autoArchive: true, autoArchiveThreshold: 95 } })
+        await repository.savePage({ url, now: NOW, deviceId: 'dev', progress: { scroll, video: null, updatedAt: NOW } })
+
+        const result = await handlers['progress:update']({
+            url, progress: { scroll: null, video: { currentTime: 5, duration: 100 } },
+        }, senderFor(url))
+
+        expect(result.data).toEqual({ saved: true, archived: false })
     })
 
     test('leaves a reading record below the threshold in the inbox', async () => {

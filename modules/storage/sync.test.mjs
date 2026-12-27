@@ -248,6 +248,34 @@ describe('syncNow', () => {
         expect((await sync.syncStatus({ now: NOW })).state).toBe('error')
     })
 
+    test('a full store still takes updates and deletions, which free space for the waiting records', async () => {
+        const renamed = await seed('https://example.com/renamed')
+        const removed = await seed('https://example.com/removed')
+        await sync.syncNow({ now: NOW })
+        const used = JSON.stringify(world.dumpSync()).length
+        world.remoteSet({ 'i:filler': { blob: 'x'.repeat(87000 - used) } })
+
+        // More waiting records than one pass handles, all older than the rest.
+        const waiting = []
+        for (let index = 0; index <= sync.SYNC_BATCH_SIZE; index += 1) {
+            waiting.push(await seed(`https://example.com/waiting-${index}`))
+        }
+        await repository.updateItem(renamed.id, { title: 'Renamed' }, { now: NOW, deviceId: 'laptop' })
+        await repository.deleteForever([removed.id], { now: NOW })
+
+        await sync.syncNow({ now: NOW })
+        expect(world.dumpSync()[`i:${renamed.id}`].t).toBe('Renamed')
+        expect(world.dumpSync()[`t:${removed.id}`]).toBeDefined()
+        expect(world.dumpSync()[`i:${removed.id}`]).toBeUndefined()
+        expect(world.dumpSync()[`i:${waiting[0].id}`]).toBeUndefined()
+        expect((await sync.syncStatus({ now: NOW })).state).toBe('error')
+
+        world.remoteRemove('i:filler')
+        await sync.syncNow({ now: NOW })
+        expect((await sync.syncNow({ now: NOW })).pending).toBe(0)
+        expect(world.dumpSync()[`i:${waiting[0].id}`]).toBeDefined()
+    })
+
     test('keeps a record that does not fit the key locally, with its URL', async () => {
         const item = await seed('https://example.com/too-large-title', {
             title: 'x'.repeat(9000),
@@ -311,6 +339,17 @@ describe('syncNow', () => {
 
         expect(pass.pending).toBe(0)
         expect(world.dumpSync()[`i:${item.id}`]).toBeDefined()
+    })
+})
+
+describe('purgeRemoteTombstones', () => {
+    test('removes only the markers past 90 days', async () => {
+        const DAY = 24 * HOUR
+        const marker = (id, age) => ({ id, generation: 1, version: { c: 1, d: 'x' }, deletedAt: NOW - age * DAY })
+        world.remoteSet({ 't:old': marker('old', 91), 't:fresh': marker('fresh', 89), 'i:record': { v: 1 } })
+
+        expect(await sync.purgeRemoteTombstones({ now: NOW })).toBe(1)
+        expect(Object.keys(world.dumpSync()).sort()).toEqual(['i:record', 't:fresh'])
     })
 })
 

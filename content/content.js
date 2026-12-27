@@ -246,9 +246,11 @@
      * Start watching the current address. The listeners appear only after the
      * saved position has been restored: a snapshot taken at the top of the page
      * before the correction would wipe the very progress being restored.
+     * @param {{restorePosition?: boolean}} [options] false when the page was
+     *        saved just now: the reader is already where the record says
      * @returns {Promise<void>}
      */
-    async function start () {
+    async function start ({ restorePosition = true } = {}) {
         const generation = ++state.generation
         state.href = location.href
         if (state.revoked) return
@@ -268,7 +270,7 @@
         state.abort = () => { controller.signal.aborted = true }
 
         bindVideo()
-        await restore(answer.data.progress ?? null, controller.signal)
+        if (restorePosition) await restore(answer.data.progress ?? null, controller.signal)
         if (generation !== state.generation || !state.active || state.revoked) return
 
         const onScroll = () => schedule()
@@ -340,6 +342,14 @@
         if (message.type === 'progress:stop') {
             const origin = message.payload?.origin
             if (typeof origin !== 'string' || origin === location.origin) stop({ revoked: true })
+            sendResponse({ ok: true })
+            return false
+        }
+
+        if (message.type === 'progress:start') {
+            // Before the modules are loaded there is nothing to do: boot() is
+            // about to call start() itself and will find the record.
+            if (urlModule && !state.active) void start({ restorePosition: false })
             sendResponse({ ok: true })
             return false
         }

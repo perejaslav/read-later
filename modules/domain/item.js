@@ -224,7 +224,9 @@ export function bumpGroup (item, group, { now = Date.now(), deviceId = '' } = {}
 }
 
 /**
- * Write a progress snapshot. Only the `progress` group version is raised.
+ * Write a progress snapshot. Only the `progress` group version is raised. A
+ * missing part means "not measured", not "gone": a player that has not loaded
+ * yet must not erase the saved second.
  * @param {Item} item
  * @param {Progress} progress
  * @param {ClockOptions} [options]
@@ -235,8 +237,8 @@ export function touchProgress (item, progress, { now = Date.now(), deviceId = ''
         ...item,
         updatedAt: now,
         progress: {
-            scroll: progress.scroll ?? null,
-            video: progress.video ?? null,
+            scroll: progress.scroll ?? item.progress?.scroll ?? null,
+            video: progress.video ?? item.progress?.video ?? null,
             updatedAt: progress.updatedAt ?? now,
         },
         versions: {

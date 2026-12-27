@@ -241,6 +241,22 @@ describe('item:save-page', () => {
     })
 })
 
+describe('bookmarks:import-html', () => {
+    test('imports a file above the message limit that was uploaded in parts', async () => {
+        const link = `<DT><A HREF="https://example.com/bookmark" ICON="data:${'x'.repeat(1100000)}">Bookmark</A>`
+        for (let offset = 0; offset < link.length; offset += 300000) {
+            await call('import:upload', { uploadId: 'marks', chunk: link.slice(offset, offset + 300000) })
+        }
+
+        const response = await call('bookmarks:import-html', { uploadId: 'marks' })
+
+        expect(response.ok).toBe(true)
+        expect(response.data.report.accepted).toBe(1)
+        const left = await withTx([STORE.BACKUP], 'readonly', ctx => ctx.store(STORE.BACKUP).count())
+        expect(left).toBe(0)
+    })
+})
+
 describe('item:save-url', () => {
     test('saves the link text and URL without opening a tab or a request', async () => {
         const response = await call(RPC.SAVE_URL, {

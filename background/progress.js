@@ -234,7 +234,8 @@ export async function updateProgress (payload, sender) {
             }
 
             const next = touchProgress(existing, progress, { now, deviceId })
-            const archived = shouldAutoArchive(next, settings)
+            // Only a fresh reading position archives; a kept old one does not.
+            const archived = scroll !== null && shouldAutoArchive(next, settings)
             const written = archived
                 ? applyStatus(next, STATUS.ARCHIVED, { now, deviceId })
                 : next
